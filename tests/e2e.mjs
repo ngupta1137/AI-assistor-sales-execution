@@ -469,7 +469,7 @@ async function layoutChecks(browser) {
         const id = await page.$eval('.acc-row', (a) => a.dataset.account);
         await go(page, `#/brief/${id}`);
         const act = await page.$eval('[data-kind="action"]', (e) => e.dataset.item);
-        for (const h of ['#/today', `#/brief/${id}`, `#/action/${act}`, `#/order/${id}`, `#/complete/${id}`, `#/account/${id}`, '#/route', '#/ask', '#/agents', '#/config', '#/problems', '#/manager', '#/system', '#/system/flows/standard', '#/system/day/consultative', '#/system/day/orderLed', '#/system/activation', '#/system/scorecard', '#/system/more', '#/sales', '#/sales/new', '#/health', '#/kam', '#/partner', '#/exec', '#/setup', `#/stop/${id}`, `#/visit/${id}`, `#/wrap/${id}`, `#/spot/${id}`, '#/load', '#/numbers', '#/more', '#/admin', '#/accounts', '#/pipeline', '#/products', '#/competitors', '#/cover', '#/team', '#/reports', '#/why']) {
+        for (const h of ['#/today', `#/brief/${id}`, `#/action/${act}`, `#/order/${id}`, `#/complete/${id}`, `#/account/${id}`, '#/route', '#/ask', '#/agents', '#/config', '#/problems', '#/manager', '#/system', '#/system/flows/standard', '#/system/day/consultative', '#/system/day/orderLed', '#/system/activation', '#/system/scorecard', '#/system/more', '#/sales', '#/sales/new', '#/sales/shift', '#/health', '#/kam', '#/partner', '#/exec', '#/setup', `#/stop/${id}`, `#/visit/${id}`, `#/wrap/${id}`, `#/spot/${id}`, '#/load', '#/numbers', '#/more', '#/admin', '#/accounts', '#/pipeline', '#/products', '#/competitors', '#/cover', '#/team', '#/reports', '#/why', '#/money', '#/coaching-scorecard', '#/sample-log']) {
           await go(page, h);
           const r = await page.evaluate(() => {
             const doc = document.documentElement;

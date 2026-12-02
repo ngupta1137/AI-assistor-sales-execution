@@ -4,6 +4,7 @@
 import { esc, icon, pill, initials } from '../ui.js';
 import { signals } from '../execution/model.js';
 import { wording } from '../wording.js';
+import { forecastAccount } from '../rep/forecast.js';
 import {
   todayStops, contactWindow, topTasks, otherTasks, taskLabel, talkFor, dealFor, repOf, repState, supplyTag, firstName, lowerFirst, fileTrend,
 } from '../rep/insights.js';
@@ -70,6 +71,20 @@ export function render(ctx, [accountId]) {
     ${imp && a.lastSeen === 'none' ? `<div><b class="tnum">${esc(t('None'))}</b><small>${esc(t('nothing on file yet'))}</small></div>`
     : `<div><b class="tnum">${lastDays === 0 ? esc(t('Today')) : esc(fmt.dateShort(lastDate))}</b><small>${esc(imp && a.lastSeen === 'order' && !m.visitDone(a.id) ? t('last {order} in your file') : t('your last {visit}'))}</small></div>`}
   </div>
+
+  ${(() => {
+    const fc = forecastAccount(ctx, a);
+    return `<section class="card" id="stop-forecast">
+      <div class="section-head">
+        <span><b>${esc(t('Next predicted {order}: {v}', { v: fmt.moneyShort(fc.nextValue) }))}</b> <small class="muted tnum">(${esc(fmt.moneyShort(fc.lowValue))} to ${esc(fmt.moneyShort(fc.highValue))})</small></span>
+        ${pill(t('{c} basis', { c: fc.confidence }), fc.tone)}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap">
+        <small class="muted">${esc(t('30-day run-rate: {m} · Cycle: {d}d', { m: fmt.moneyShort(fc.monthlyForecast), d: fc.cadenceDays }))}</small>
+        <a class="btn text sm" href="#/account/${a.id}" style="min-height:44px">${esc(t('Forecast breakdown'))}</a>
+      </div>
+    </section>`;
+  })()}
 
   ${pains.length ? `<section class="card" id="bugging"><h2>${esc(imp ? t('What your file shows') : t("What's bugging {name}", { name: firstName(c.name) }))}</h2><ul class="dot-list">${pains.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></section>` : ''}
   ${stepper}

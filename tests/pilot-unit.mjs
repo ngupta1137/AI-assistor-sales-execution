@@ -17,6 +17,13 @@ import { createFormat } from '../src/core/format.js';
 import { DATA_ACTIONS, actionDef } from '../src/core/data/data-actions.js';
 import { bucketOf, isHoldout, scoreSnapshot } from '../src/core/data/ledger.js';
 import { teamFileText, readTeamFile } from '../src/core/data/team-file.js';
+import { getChannel, getRtm } from '../src/core/channels.js';
+import { shiftCsv } from '../src/core/rep/order-export.js';
+import { rollupOrderCsvs, rollupCsvText } from '../src/core/data/order-rollup.js';
+import { deals, repState } from '../src/core/rep/insights.js';
+import { getTenantManager } from '../src/core/tenant/tenant-config.js';
+import { UI_LANGUAGES, tr } from '../src/core/i18n.js';
+import { forecastAccount } from '../src/core/rep/forecast.js';
 
 const failures = [];
 let checks = 0;
@@ -98,6 +105,48 @@ const rec = { id: 'x1', industryId: 'building', countryId: 'US', stats: {}, cust
 const back = readTeamFile(teamFileText(rec, { goal: 5000, growthPct: 3, orderEmail: 'a@b.example', holdoutPct: 10 }));
 ok(back.ok && back.record.id === 'x1' && back.record.orders[0].date instanceof Date && back.settings.holdoutPct === 10, 'team file round trip keeps id, dates and settings');
 ok(!readTeamFile('{"kind":"other"}').ok && !readTeamFile('not json').ok, 'team file rejects other files');
+
+// 7. Pack-adaptive channels, manual add-line in state, and shift CSV.
+resetSessions();
+const phCtx = buildContext('pharma', 'IN');
+const phMt = getChannel('modern', phCtx);
+const phTt = getChannel('traditional', phCtx);
+ok(/Hospital|Clinic/i.test(phMt.name) && /Pharmac/i.test(phTt.name), 'channel labels adapt dynamically from pack segments');
+const cpgCtx = buildContext('cpg', 'US');
+const acc0 = cpgCtx.data.planned[0].accountId;
+ok(cpgCtx.m.addOrderProductByName(acc0, 'Custom Test Product', 3, 42.5), 'addOrderProductByName appends custom product');
+ok(cpgCtx.m.orderLines(acc0).some((l) => l.offering.name === 'Custom Test Product' && l.qty === 3 && Math.abs(l.total - 127.5) < 0.01), 'added custom product updates orderLines and total');
+const sCsv = shiftCsv(cpgCtx, { ordersSent: 2, ordersTotal: 500, cash: 300, digital: 200, credit: 0, returns: 1, depositRef: 'DEP-1', closed: true });
+ok(/DEP-1/.test(sCsv) && /500\.00/.test(sCsv), 'shiftCsv exports route shift totals cleanly');
+
+// 8. Branch order roll-up & custom session opportunities.
+const r1 = 'submitted_at,rep,customer_id,customer,product,quantity,unit_price,price_source,line_total,needs_approval\n2026-12-01,Maya,C1,Acme,Prod A,2,10.00,file,20.00,no\n';
+const r2 = 'submitted_at,rep,customer_id,customer,product,quantity,unit_price,price_source,line_total,needs_approval\n2026-12-01,Raj,C2,Beta,Prod B,5,20.00,file,100.00,yes\n';
+const ru = rollupOrderCsvs([{ name: 'maya.csv', text: r1 }, { name: 'raj.csv', text: r2 }, { name: 'bad.csv', text: 'foo,bar\n1,2\n' }]);
+ok(ru.totalOrders === 2 && ru.totalLines === 2 && Math.abs(ru.totalValue - 120) < 0.01 && ru.approvalsNeeded === 1, 'rollupOrderCsvs merges multiple rep CSVs and counts approvals');
+ok(ru.warnings.length === 1 && /Prod B/.test(rollupCsvText(ru)), 'rollupCsvText exports merged lines and warns on invalid CSV');
+ok(/Delivery/.test(getRtm('distributor', phCtx).fulfillmentMode) && getRtm('non_dsd', phCtx).fulfillmentDetails.length > 10, 'getRtm resolves dynamically per industry');
+repState(cpgCtx).customDeals = [{ id: 'DL-test', accountId: acc0, offeringId: cpgCtx.industry.offerings[0].id, stage: 2, value: 450, note: 'Follow up' }];
+cpgCtx._deals = null;
+ok(deals(cpgCtx).some((d) => d.id === 'DL-test' && d.custom && d.value === 450), 'custom session deals append cleanly to deals()');
+
+// 9. Pack overrides & multi-lingual UI translations.
+const tm = getTenantManager();
+tm.savePackOverride('pharma', { vocab: { account: 'health center' } });
+const phOvCtx = buildContext('pharma', 'US');
+ok(phOvCtx.t('{account}') === 'health center', 'pack override vocab applies immediately to context');
+tm.clearPackOverride('pharma');
+ok(UI_LANGUAGES.id && tr('Sample disbursement log', 'id') === 'Catatan penyerahan sampel', 'Indonesian UI language dictionary resolves core workflow phrases');
+
+// 10. Account next-order forecasting model (all 21 packs + imported account check).
+for (const ind of INDUSTRIES) {
+  const ctxI = buildContext(ind.id, 'US');
+  const fc = forecastAccount(ctxI, ctxI.data.accounts[0]);
+  ok(fc.nextValue > 0 && fc.lowValue <= fc.nextValue && fc.nextValue <= fc.highValue && fc.monthlyForecast > 0, `${ind.id} forecast bounds valid`);
+}
+const impData = generate(INDUSTRIES[0], US, { fmt: createFormat(US, today), today, imported: noName, pilot: {} });
+const impFc = forecastAccount({ fmt: createFormat(US, today), m: {}, data: impData }, impData.accounts[0]);
+ok(impFc.nextValue > 0 && /your file/i.test(impFc.methodNote) && !/guaranteed|proven|verified/i.test(impFc.methodNote), 'imported account forecast labels file source honestly');
 
 if (failures.length) {
   console.error(`Pilot unit checks: ${failures.length} failures (${checks} checks)`);

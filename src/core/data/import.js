@@ -11,10 +11,12 @@ export { SCHEMA };
 
 /** Template files the admin can download. Fictional sample rows only. */
 export const TEMPLATES = {
-  customers: 'customer_id,name,segment,address,city,lat,lng,opens,closes,contact_name,contact_role,phone,last_visit\n'
-    + 'C001,Sample Builders Supply,,100 Main St,Chicago,41.88,-87.63,07:00,17:00,Pat Lee,Branch manager,+1 312 555 0100,2026-11-12\n',
+  customers: 'customer_id,name,segment,address,city,lat,lng,opens,closes,contact_name,contact_role,phone,last_visit,rep\n'
+    + 'C001,Sample Builders Supply,,100 Main St,Chicago,41.88,-87.63,07:00,17:00,Pat Lee,Branch manager,+1 312 555 0100,2026-11-12,Alex Rivera\n',
   orders: 'customer_id,order_id,date,product,quantity,value\n'
     + 'C001,SO-1001,2026-11-12,Sample product,10,1250.00\n',
+  products: 'product_id,name,category,unit,price\n'
+    + 'P001,Sample product,Core range,unit,125.00\n',
 };
 
 /** RFC 4180 style CSV parser: quotes, escaped quotes, CRLF, BOM, and comma, semicolon or tab delimiters. */
@@ -110,11 +112,44 @@ export function parseClock(v) {
 
 const MAX_ROW_ERRORS = 8;
 
+export function normaliseProducts(productsText) {
+  const src = String(productsText || '').trim();
+  if (!src) return { ok: true, products: [], warnings: [], columns: null };
+  const parsed = parseCSV(src);
+  const pm = matchColumns('products', parsed.headers);
+  const warnings = [];
+  if (pm.missing.length) {
+    warnings.push(`Products file is missing: ${pm.missing.join(', ')}. Using names from orders instead.`);
+    return { ok: false, products: [], warnings, columns: pm };
+  }
+  const get = (row, map, f) => (map[f] == null ? '' : String(row[map[f]] ?? '').trim());
+  const products = [];
+  const seen = new Set();
+  parsed.rows.forEach((row, i) => {
+    const name = get(row, pm.map, 'name');
+    if (!name) return;
+    const key = KEY(name);
+    if (seen.has(key)) return;
+    seen.add(key);
+    const rawPrice = parseNumber(get(row, pm.map, 'price'));
+    products.push({
+      id: get(row, pm.map, 'product_id') || `CAT-${i + 1}`,
+      name,
+      category: get(row, pm.map, 'category') || 'Catalog',
+      unit: get(row, pm.map, 'unit') || 'unit',
+      price: rawPrice != null && rawPrice >= 0 ? rawPrice : null,
+      status: 'core',
+      fromFile: true,
+    });
+  });
+  return { ok: true, products, warnings, columns: pm };
+}
+
 /**
- * Validates and normalises both files. Never throws on bad data: everything is reported.
- * Returns { ok, customers, orders, report } where report has errors, warnings and stats.
+ * Validates and normalises customers, orders and optional products files. Never throws on bad data.
+ * Returns { ok, customers, orders, products, report } where report has errors, warnings and stats.
  */
-export function normaliseImport(customersText, ordersText, { dayFirst = false } = {}) {
+export function normaliseImport(customersText, ordersText, { dayFirst = false, productsText = '' } = {}) {
   const errors = [], warnings = [];
   const cParsed = parseCSV(customersText);
   const oParsed = parseCSV(ordersText);
@@ -124,7 +159,7 @@ export function normaliseImport(customersText, ordersText, { dayFirst = false } 
   if (!oParsed.headers.length) errors.push('The orders file is empty.');
   if (cm.missing.length && cParsed.headers.length) errors.push(`Customers file is missing: ${cm.missing.join(', ')}.`);
   if (om.missing.length && oParsed.headers.length) errors.push(`Orders file is missing: ${om.missing.join(', ')}.`);
-  if (errors.length) return { ok: false, customers: [], orders: [], report: { errors, warnings, stats: {}, columns: { customers: cm, orders: om } } };
+  if (errors.length) return { ok: false, customers: [], orders: [], products: [], report: { errors, warnings, stats: {}, columns: { customers: cm, orders: om } } };
 
   const get = (row, map, f) => (map[f] == null ? '' : String(row[map[f]] ?? '').trim());
   const customers = [];
@@ -151,6 +186,7 @@ export function normaliseImport(customersText, ordersText, { dayFirst = false } 
       contactRole: get(row, cm.map, 'contact_role'),
       phone: get(row, cm.map, 'phone'),
       lastVisit: parseDate(get(row, cm.map, 'last_visit'), { dayFirst }),
+      rep: get(row, cm.map, 'rep'),
     });
   });
 
@@ -183,6 +219,9 @@ export function normaliseImport(customersText, ordersText, { dayFirst = false } 
   if (cm.unused.length) warnings.push(`Customers columns not used: ${cm.unused.slice(0, 6).join(', ')}${cm.unused.length > 6 ? '…' : ''}.`);
   if (om.unused.length) warnings.push(`Orders columns not used: ${om.unused.slice(0, 6).join(', ')}${om.unused.length > 6 ? '…' : ''}.`);
 
+  const prod = normaliseProducts(productsText);
+  if (prod.warnings.length) warnings.push(...prod.warnings);
+
   const withOrders = new Set(orders.map((o) => o.customerId));
   if (customers.length && withOrders.size < customers.length) warnings.push(`${customers.length - withOrders.size} customers have no orders in the file. They count as new customers with no history.`);
   if (customers.length < 6) errors.push('At least 6 customers are needed to plan a day.');
@@ -192,13 +231,14 @@ export function normaliseImport(customersText, ordersText, { dayFirst = false } 
   const asOf = dates.length ? new Date(Math.max(...dates)) : null;
   const from = dates.length ? new Date(Math.min(...dates)) : null;
   const orderCount = new Set(orders.map((o) => o.orderId)).size;
+  const reps = [...new Set(customers.map((c) => c.rep).filter(Boolean))].sort();
   return {
     ok: errors.length === 0,
-    customers, orders,
+    customers, orders, products: prod.products,
     report: {
       errors, warnings,
-      stats: { customers: customers.length, orderLines: orders.length, orders: orderCount, from, asOf, withGeo: customers.length - noGeo, skippedCustomers: badC, skippedOrders: badO + unknown },
-      columns: { customers: cm, orders: om },
+      stats: { customers: customers.length, orderLines: orders.length, orders: orderCount, products: prod.products.length, reps: reps.length, from, asOf, withGeo: customers.length - noGeo, skippedCustomers: badC, skippedOrders: badO + unknown },
+      columns: { customers: cm, orders: om, products: prod.columns },
     },
   };
 }

@@ -7,10 +7,10 @@ import { repOf } from '../rep/insights.js';
 import { submittedOrders, ordersCsv } from '../rep/order-export.js';
 import { readTeamFile } from '../data/team-file.js';
 import { saveRecord } from '../data/import-cache.js';
-import { saveSettings, downloadText } from '../data/pilot-settings.js';
+import { saveSettings, loadSettings, downloadText } from '../data/pilot-settings.js';
 
 /** On a customer's own data, More keeps only tools that work on that data. The rest run on the sample scenario. */
-const PILOT_TILES = ['accounts', 'route', 'load', 'guide', 'feedback', 'team', 'reports', 'approvals', 'admin', 'audit'];
+const PILOT_TILES = ['money', 'accounts', 'route', 'load', 'samples', 'pipeline', 'guide', 'feedback', 'team', 'reports', 'approvals', 'admin', 'audit', 'coaching'];
 
 const LEADS = ['manager', 'admin', 'exec', 'kam'];
 const ADMINS = ['manager', 'admin'];
@@ -23,6 +23,7 @@ export function groups(ctx) {
     ['Sell', 'Win the {account}', [
       ['accounts', 'All my {accounts}', 'venue', '#/accounts'],
       ['pipeline', 'Pipeline', 'funnel', '#/pipeline'],
+      ['samples', 'Sample drop log', 'box', '#/sample-log'],
       ['products', 'New {offerings}', 'box', '#/products'],
       ['competitors', R.space ? `Competitors and ${R.spaceWord} check` : 'Competitors', 'target', '#/competitors'],
       ['pitch', 'Pitch helper', 'bulb', `#/companion/pitch/${id}`],
@@ -56,7 +57,9 @@ export function groups(ctx) {
     ]],
   ];
   if (LEADS.includes(persona)) g.push(['Leads', 'Shows for leads', [
+    ['money', 'Money map', 'chart', '#/money'],
     ['team', 'My team', 'team', '#/team'],
+    ['coaching', 'Coaching scorecard', 'note', '#/coaching-scorecard'],
     ['reports', 'Reports', 'report', '#/reports'],
     ['approvals', 'Approvals', 'check', '#/manager'],
     ['health', '{Account} health', 'heart', '#/health'],
@@ -86,8 +89,16 @@ export function render(ctx) {
     return href.startsWith('act:') ? `<button class="tile" data-act="${href.slice(4)}" data-tile="${key}">${inner}</button>` : `<a class="tile" href="${href}" data-tile="${key}">${inner}</a>`;
   };
   const sent = submittedOrders(ctx);
+  const S = loadSettings();
+  const reps = data.imported?.reps || [];
+  const repSelect = data.imported && reps.length > 1 ? `<label class="field" style="margin-top:8px"><span>${esc(t('Your {territory} on this phone'))}</span>
+    <select id="phone-rep-filter" data-change="phone-rep-filter" style="min-height:var(--tap)">
+      <option value=""${!S.repFilter ? ' selected' : ''}>${esc(t('All {reps} ({n} {accounts})', { n: data.imported.totalCustomers || data.imported.customers }))}</option>
+      ${reps.map((r) => `<option value="${esc(r)}"${S.repFilter === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}
+    </select></label>` : '';
   const pilot = `<section class="card" id="pilot-phone"><h2>${esc(t('This phone'))}</h2>
     ${data.imported ? `<p class="small">${esc(t('Using your team\'s data: {n} {accounts}, file as of {date}.', { n: data.imported.customers, date: ctx.fmt.dateShort(data.imported.asOf) }))}</p>` : `<p class="small">${esc(t('Using sample data. To use your team\'s data, pick the team file your admin sent.'))}</p>`}
+    ${repSelect}
     <label class="file-pick"><span>${esc(t('Set up this phone: pick the team file'))}</span><input type="file" accept=".json,application/json" data-change="team-file" id="team-file"></label>
     ${ctx.ui?.teamNote ? `<p class="small ${ctx.ui.teamOk ? 'good-text' : 'warn-text'}">${esc(ctx.ui.teamNote)}</p>` : ''}
     ${sent.length ? `<p class="small">${esc(t('Submitted on this phone today: {n}.', { n: sent.length }))}</p><button class="btn secondary sm" data-act="orders-day-csv" id="orders-day-csv">${icon('note', 16)} ${esc(t('Download today\'s {orders}'))}</button>` : ''}
@@ -126,6 +137,12 @@ export const actions = {
   },
   'orders-day-csv': ({ ctx }) => {
     downloadText(`orders-${ctx.data.rep.name.replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}.csv`, ordersCsv(ctx));
+    return false;
+  },
+  'phone-rep-filter': ({ el, app, api }) => {
+    saveSettings({ repFilter: el.value || '' });
+    app.cache?.clear();
+    api.render();
     return false;
   },
 };

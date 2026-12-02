@@ -291,6 +291,7 @@ export function render(ctx) {
     <small style="display:block">Estimated opportunity addressed comes from completed actions. It is not booked sales.</small></details>
   <details class="fold" id="coaching"><summary>Coaching prompts</summary>
     <p class="small muted">From patterns in overrides and blocked actions. For conversations, not a leaderboard.</p>
+    <div style="margin:6px 0 10px"><a class="btn secondary sm" href="#/coaching-scorecard" style="min-height:var(--tap);display:inline-flex;align-items:center;gap:6px">${icon('note', 14)} Open joint-visit coaching scorecard</a></div>
     <ul class="group">${prompts || '<li class="empty">No patterns yet.</li>'}</ul></details>
   <details class="fold" id="coverage"><summary>Coverage gaps<span class="sum-end">${uncovered.length} tier A</span></summary>
     <p class="small muted">${esc(t(`High-potential {accounts} not visited in ${N} days. The Visit Planner adds them to the next routes.`))}</p>

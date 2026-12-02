@@ -226,7 +226,18 @@ Status: built and tested (`tests/pilot-unit.mjs`, `tests/import-e2e.mjs`).
 | P6 | Suggested against ordered: freeze today's flags with a date, a holdout share (fixed by a hash of the customer id, never shown to reps), a success bar in points and a window. When a newer orders file is loaded, each flag is checked and the lift (shown minus held back) is reported against the bar | Built |
 | P7 | Pilot cleanup: Works Council card only for DE and FR; approvals open on the queue; season readiness moved to the bottom; finish-visit sentiment and e-signature blocks removed; building uses "display" not "aisle" | Built |
 | P8 | Data on every phone without a server: the admin downloads a team file (customers, orders, settings); a rep picks it in More > This phone. Orders leave the phone by email or CSV, per order or for the day | Built (no server; see P9) |
-| P9 | Shared server with login, rep sync and ERP write-back | Not built. Needs a hosting account and access decisions from the founder, and discovery on how reps take orders today |
+| P9 | Optional team sync server (beta) and ERP write-back: browser health check, JWT login, push/pull on submitted orders when `serverUrl` is configured in Admin, atomic disk-backed `STORE_PATH` store and Salesforce/Dynamics/SAP/CSV export endpoints in `server/` | Beta in `server/` (live hosting and ERP credentials still needed per customer) |
+
+### 9.0d Real-pilot and multi-industry extensions (built)
+
+| ID | Requirement | Status |
+|---|---|---|
+| P10 | Auto-extracted product catalog and optional `products.csv` import schema, so reps can add file products, peer recommendations, and search all accounts on real data without hardcoded demo catalogs | Built |
+| P11 | Per-phone territory filter (`rep` column in `customers.csv`) selectable in `More > This phone` and `Admin`, plus persisted `sessionStorage`/`localStorage` session state across reloads | Built |
+| P12 | Dynamic pack-adaptive channels and route-to-market fulfillment labels across all 21 industries (`src/core/channels.js`) | Built |
+| P13 | End-of-shift tally & collections reconciliation (`#/sales/shift`), joint-visit coaching scorecard (`#/coaching-scorecard`), sample/material lot & expiry disbursement log (`#/sample-log`), interactive session opportunity logger (`#/pipeline`), and multi-file branch order CSV roll-up (`#/money`) | Built |
+| P14 | Browser Pack Editor (`#/config` `#editor`) for live vocabulary overrides, custom offering additions, and Pack JSON export across all 21 industries (`TenantConfigManager`), plus expanded 8-language UI switcher (`en, es, fr, de, pt, id, ar, hi`) in Setup and Admin | Built |
+| P15 | Per-account next-order forecasting model (`src/core/rep/forecast.js`): recency-weighted order baseline, capped momentum adjustment, open gap upside, low/high band, 30-day run-rate, expected cycle, and transparent formula on `#/stop`, `#/account`, and `#/accounts` across all 21 industries | Built |
 
 ### 9.1 Rep experience
 
@@ -502,7 +513,7 @@ Guardrails: offers are off in pharma, medical devices, insurance, animal health 
 | Prototype v1 | This PRD's P0 scope: 10 industries, 8 countries (extended later to 14 and 11), rep, manager, agents, configuration screens |
 | Prototype v1.1 | P1: route plan, Ask AI, coaching prompts, coverage, prospect branding |
 | Pilot-ready MVP | Real data import (CSV), one CRM integration (for example Salesforce or Dynamics), basic models for potential and order suggestion, offline sync, measurement against control |
-| Product | Pack editor, more CRM and ERP connectors, partner and customer self-service views, translated UI |
+| Product | Browser Pack Editor & JSON export (built), live hosted CRM/ERP credentials (Salesforce, Dynamics, SAP payloads formatted in `server/`), full UI translations beyond core 8-language shell, practitioner validation per pack |
 
 ## 16. Risks and open questions
 

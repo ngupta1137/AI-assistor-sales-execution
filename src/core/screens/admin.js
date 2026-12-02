@@ -3,7 +3,8 @@
 
 import { esc, icon, pill } from '../ui.js';
 import { AGENTS } from '../../data/generate.js';
-import { CHANNELS, RTM_ARCHETYPES } from '../channels.js';
+import { CHANNELS, RTM_ARCHETYPES, getChannel, getRtm } from '../channels.js';
+import { UI_LANGUAGES, getActiveLang } from '../i18n.js';
 import { supplyTag } from '../rep/insights.js';
 import { loadSettings, saveSettings, validEmail, downloadText } from '../data/pilot-settings.js';
 import { teamFileText } from '../data/team-file.js';
@@ -19,11 +20,15 @@ function pilotSettingsCard(ctx) {
   const S = loadSettings();
   const tr = data.territory;
   const src = { admin: t('set here'), lastYear: t('same month last year in the file'), average: t('average month in the file') }[tr.goalSource] || '';
+  const reps = data.imported?.reps || [];
   return `<section class="card" id="pilot-settings"><h2>${esc(t('Pilot settings'))}</h2>
     <div class="form-grid">
       <label>${esc(t('Month goal (leave empty to use the file)'))}<input class="input" type="number" min="0" step="100" id="set-goal" value="${S.goal ? Number(S.goal) : ''}" data-change="set-goal" placeholder="${esc(fmt.money(tr.target))}"></label>
       <label>${esc(t('Growth on the file goal (%)'))}<input class="input" type="number" min="-50" max="100" id="set-growth" value="${Number(S.growthPct) || 0}" data-change="set-growth"></label>
       <label>${esc(t('Branch email for {orders}'))}<input class="input" type="email" id="set-email" value="${esc(S.orderEmail || '')}" data-change="set-email" placeholder="orders@your-branch.example"></label>
+      ${reps.length > 1 ? `<label>${esc(t('Territory / {rep} filter'))}<select class="input" id="set-rep-filter" data-change="set-rep-filter"><option value="">${esc(t('All {reps} ({n})', { n: reps.length }))}</option>${reps.map((r) => `<option value="${esc(r)}"${S.repFilter === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>` : ''}
+      <label>${esc(t('Volume allowance minimum units (0 = off)'))}<input class="input" type="number" min="0" max="999" id="set-scheme-min" value="${Number(S.schemeMinQty) || 0}" data-change="set-scheme-min"></label>
+      <label>${esc(t('Volume allowance discount (%)'))}<input class="input" type="number" min="0" max="50" id="set-scheme-pct" value="${Number(S.schemeDiscountPct) || 0}" data-change="set-scheme-pct"></label>
     </div>
     <p class="small muted">${esc(t('This month\'s goal: {goal}, from the {src}. {Orders} a {rep} submits are emailed to the branch address, or downloaded as a file. Nothing goes into your ERP automatically.', { goal: fmt.money(tr.target), src }))}</p>
     ${ctx.ui?.settingsNote ? `<p class="small warn-text">${esc(ctx.ui.settingsNote)}</p>` : ''}
@@ -64,13 +69,15 @@ function dataTab(ctx, app) {
   <section class="card" id="import-files"><h2>${esc(t('Load your own data'))}</h2>
     <p class="small">${esc(t('Your files stay in this browser. Nothing is uploaded or sent anywhere.'))}</p>
     <ol class="import-steps">
-      <li><b>${esc(t('Get the templates'))}</b><div class="btn-row"><a class="btn secondary sm" download="customers-template.csv" href="${csvHref(TEMPLATES.customers)}">${esc(t('{Accounts} template'))}</a><a class="btn secondary sm" download="orders-template.csv" href="${csvHref(TEMPLATES.orders)}">${esc(t('{Orders} template'))}</a></div>
-        <p class="small muted">${esc(t('Your own export works too. Column names like CustomerNo, SoldTo, InvoiceDate or NetValue are recognised.'))}</p></li>
-      <li><b>${esc(t('Choose the two files'))}</b>
+      <li><b>${esc(t('Get the templates'))}</b><div class="btn-row"><a class="btn secondary sm" download="customers-template.csv" href="${csvHref(TEMPLATES.customers)}">${esc(t('{Accounts} template'))}</a><a class="btn secondary sm" download="orders-template.csv" href="${csvHref(TEMPLATES.orders)}">${esc(t('{Orders} template'))}</a><a class="btn secondary sm" download="products-template.csv" href="${csvHref(TEMPLATES.products)}">${esc(t('Catalog template (optional)'))}</a></div>
+        <p class="small muted">${esc(t('Your own export works too. Column names like CustomerNo, SoldTo, InvoiceDate or NetValue are recognized.'))}</p></li>
+      <li><b>${esc(t('Choose the files'))}</b>
         <label class="file-pick"><span>${esc(t('{Accounts} (CSV)'))}</span><input type="file" accept=".csv,text/csv" data-change="import-file" data-kind="customers" id="import-customers"></label>
-        <p class="small muted">${esc(draft.customersName ? t('Chosen: {f}', { f: draft.customersName }) : t('Needed: customer_id and name. Helpful: segment, lat, lng, opens, closes, contact_name, phone.'))}</p>
+        <p class="small muted">${esc(draft.customersName ? t('Chosen: {f}', { f: draft.customersName }) : t('Needed: customer_id and name. Helpful: segment, rep, lat, lng, opens, closes, contact_name, phone.'))}</p>
         <label class="file-pick"><span>${esc(t('{Orders} (CSV)'))}</span><input type="file" accept=".csv,text/csv" data-change="import-file" data-kind="orders" id="import-orders"></label>
-        <p class="small muted">${esc(draft.ordersName ? t('Chosen: {f}', { f: draft.ordersName }) : t('Needed: customer_id, date and value, one row per line. Helpful: order_id, product, quantity. Twelve months or more works best.'))}</p></li>
+        <p class="small muted">${esc(draft.ordersName ? t('Chosen: {f}', { f: draft.ordersName }) : t('Needed: customer_id, date and value, one row per line. Helpful: order_id, product, quantity. Twelve months or more works best.'))}</p>
+        <label class="file-pick"><span>${esc(t('Products catalog (CSV, optional)'))}</span><input type="file" accept=".csv,text/csv" data-change="import-file" data-kind="products" id="import-products"></label>
+        <p class="small muted">${esc(draft.productsName ? t('Chosen: {f}', { f: draft.productsName }) : t('Optional. Products in your {orders} file work automatically even without a separate catalog file.'))}</p></li>
       <li><b>${esc(t('Dates like 03/04/2026 mean'))}</b>
         <div class="seg-ctl"><button class="seg ${draft.dayFirst ? '' : 'on'}" data-act="import-dates" data-first="0">${esc(t('March 4 (US)'))}</button><button class="seg ${draft.dayFirst ? 'on' : ''}" data-act="import-dates" data-first="1">${esc(t('3 April'))}</button></div></li>
     </ol>
@@ -121,14 +128,19 @@ export function render(ctx) {
     <ul class="rule-list">${rules.map((r) => `<li><b>${esc(t(r.title))}</b><small class="muted">${esc(t('Owner: {owner}', { owner: t(r.owner) }))}</small></li>`).join('')}</ul>
     <div class="btn-row"><a class="btn secondary sm" href="#/config">${esc(t('All rules and settings'))}</a><a class="btn secondary sm" href="#/rule-health">${esc(t('Rule health'))}</a></div></section>`;
 
+  const activeCh = getChannel(ch, ctx);
+  const activeRtm = getRtm(rtm, ctx);
+  const activeLang = ctx.app?.ui?.lang || getActiveLang(ctx.app, ctx.country.id);
   const market = `<section class="card" id="market-settings"><h2>${esc(t('How this market sells and delivers'))}</h2>
-    <p class="small muted">${esc(t('These change rarely. Reps see only a plain tag where it changes the job, for example "{tag}".', { tag: t(supplyTag(ctx) || 'Delivered off the truck') }))}</p>
+    <p class="small muted">${esc(t('These change rarely. Reps see only a plain tag where it changes the job, for example "{tag}".', { tag: t(supplyTag(ctx) || activeRtm.fulfillmentMode || 'Delivered off the truck') }))}</p>
+    <h3 class="sub">${esc(t('Language'))}</h3>
+    <div class="seg-ctl">${Object.values(UI_LANGUAGES).map((l) => `<button class="seg ${l.code === activeLang ? 'on' : ''}" data-act="set-ui-lang" data-lang="${l.code}" aria-pressed="${l.code === activeLang}">${esc(l.label)}</button>`).join('')}</div>
     <h3 class="sub">${esc(t('Trade channel'))}</h3>
-    <div class="seg-ctl">${Object.values(CHANNELS).map((c) => `<button class="seg ${c.id === ch ? 'on' : ''}" data-act="admin-set-channel" data-ch="${c.id}" aria-pressed="${c.id === ch}">${esc(c.name)}</button>`).join('')}</div>
-    <p class="small muted">${esc(CHANNELS[ch]?.summary || '')}</p>
+    <div class="seg-ctl">${Object.keys(CHANNELS).map((id) => { const c = getChannel(id, ctx); return `<button class="seg ${id === ch ? 'on' : ''}" data-act="admin-set-channel" data-ch="${id}" aria-pressed="${id === ch}">${esc(c.name)}</button>`; }).join('')}</div>
+    <p class="small muted">${esc(activeCh.summary)}</p>
     <h3 class="sub">${esc(t('How {orders} reach the {account}'))}</h3>
-    <div class="seg-ctl">${Object.values(RTM_ARCHETYPES).map((r) => `<button class="seg ${r.id === rtm ? 'on' : ''}" data-act="admin-set-rtm" data-rtm="${r.id}" aria-pressed="${r.id === rtm}">${esc(r.short)}</button>`).join('')}</div>
-    <p class="small muted">${esc(RTM_ARCHETYPES[rtm]?.summary || '')}</p></section>`;
+    <div class="seg-ctl">${Object.keys(RTM_ARCHETYPES).map((id) => { const r = getRtm(id, ctx); return `<button class="seg ${id === rtm ? 'on' : ''}" data-act="admin-set-rtm" data-rtm="${id}" aria-pressed="${id === rtm}">${esc(r.short)}</button>`; }).join('')}</div>
+    <p class="small muted">${esc(activeRtm.summary)}</p></section>`;
 
   const log = `<section class="card" id="activity"><h2>${esc(t('Activity log'))}</h2><p class="small muted">${esc(t('Every suggestion, who decided it, and why. This session.'))}</p>
     ${audit.length ? `<ul class="log-list">${audit.slice(0, 12).map((x) => `<li><span class="tnum muted">${esc(fmt.time(x.at))}</span><span>${esc(x.text)}</span></li>`).join('')}</ul>` : `<p class="small muted">${esc(t('Nothing yet. Decisions in briefs and {visits} show here.'))}</p>`}
@@ -136,7 +148,24 @@ export function render(ctx) {
 
   const rights = `<section class="card"><h2>${esc(t('Privacy and rights'))}</h2>
     <p class="small">${esc(t('Who can see, change and approve what, by role.'))}</p>
-    <div class="btn-row"><button class="btn secondary sm" data-act="open-rights-matrix">${esc(t('Open the rights matrix'))}</button><a class="btn secondary sm" href="#/system">${esc(t('How the system runs'))}</a><a class="btn secondary sm" href="#/quality">${esc(t('Quality checks'))}</a></div></section>`;
+    <div class="btn-row"><button class="btn secondary sm" data-act="open-rights-matrix">${esc(t('Open the rights matrix'))}</button><a class="btn secondary sm" href="#/system">${esc(t('How the system runs'))}</a><a class="btn secondary sm" href="#/quality">${esc(t('Quality checks'))}</a></div></section>
+  <section class="card" id="pilot-server"><h2>${esc(t('Optional team sync server (beta)'))}</h2>
+    <p class="small">${esc(t('By default all data stays in this browser. If you host the included Node API server (npm run server), enter its base URL here to sign in, push submitted {orders}, or export ERP payloads.'))}</p>
+    <div class="form-grid">
+      <label>${esc(t('Server base URL (blank = browser only)'))}<input class="input" type="url" id="set-server-url" value="${esc(loadSettings().serverUrl || '')}" data-change="set-server-url" placeholder="http://localhost:8787"></label>
+      <label>${esc(t('Sign-in email (optional JWT auth)'))}<input class="input" type="email" id="set-sync-email" value="${esc(loadSettings().syncEmail || '')}" data-change="set-sync-email" placeholder="rep@acme.com"></label>
+      <label>${esc(t('Connector export format'))}<select class="input" id="set-sync-connector" data-change="set-sync-connector">${[['erp_json', 'Generic ERP JSON'], ['salesforce', 'Salesforce Order JSON'], ['dynamics', 'Dynamics 365 JSON'], ['sap', 'SAP Sales Order JSON'], ['csv', 'Consolidated CSV']].map(([k, l]) => `<option value="${k}"${(loadSettings().syncConnector || 'erp_json') === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+    </div>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn secondary sm" data-act="test-server-health" id="test-server-health">${icon('sync', 14)} ${esc(t('Test /api/v1/health'))}</button>
+      <button class="btn secondary sm" data-act="server-login" id="server-login">${icon('shield', 14)} ${esc(loadSettings().syncToken ? t('Refresh JWT sign-in') : t('Sign in (JWT)'))}</button>
+      <button class="btn secondary sm" data-act="fetch-server-orders" id="fetch-server-orders">${icon('sync', 14)} ${esc(t('Pull team {orders}'))}</button>
+      <button class="btn secondary sm" data-act="export-server-orders" id="export-server-orders">${icon('note', 14)} ${esc(t('Export connector payload'))}</button>
+      ${loadSettings().syncToken ? pill(t('JWT token active'), 'good') : ''}
+      ${ctx.ui?.serverNote ? pill(ctx.ui.serverNote, ctx.ui.serverOk ? 'good' : 'warn') : ''}
+    </div>
+    ${ctx.ui?.serverOrders?.length ? `<ul class="group list" style="margin-top:8px">${ctx.ui.serverOrders.slice(0, 8).map((o) => `<li class="row"><span class="row-main"><b>${esc(o.accountName || o.accountId || o.id)}</b><small>${esc(o.rep || o.repId || '')} · ${esc(o.status || 'submitted')}</small></span><b class="money tnum">${esc(fmt.money(Number(o.total ?? o.totalAmount) || 0))}</b></li>`).join('')}</ul>` : ''}
+  </section>`;
 
   const body = tab === 'data' ? dataTab(ctx, app) : { helpers, rules: rulesHtml, market, log, rights }[tab];
   return `
@@ -158,7 +187,7 @@ export const actions = {
   'import-dates': ({ ctx, data }) => { const d = ((ctx.ui ||= {}).importDraft ||= {}); d.dayFirst = data.first === '1'; d.result = null; },
   'import-check': ({ ctx }) => {
     const d = ((ctx.ui ||= {}).importDraft ||= {});
-    d.result = normaliseImport(d.customers || '', d.orders || '', { dayFirst: !!d.dayFirst });
+    d.result = normaliseImport(d.customers || '', d.orders || '', { dayFirst: !!d.dayFirst, productsText: d.products || '' });
   },
   'import-apply': ({ ctx, app, api }) => {
     const d = ctx.ui?.importDraft;
@@ -172,6 +201,9 @@ export const actions = {
   },
   'set-goal': ({ ctx, el }) => { const v = Math.round(Number(el?.value) || 0); saveSettings({ goal: v > 0 ? v : null }); },
   'set-growth': ({ el }) => { saveSettings({ growthPct: Math.max(-50, Math.min(100, Math.round(Number(el?.value) || 0))) }); },
+  'set-rep-filter': ({ el, app }) => { saveSettings({ repFilter: el?.value || '' }); app.cache?.clear(); },
+  'set-scheme-min': ({ el, app }) => { saveSettings({ schemeMinQty: Math.max(0, Math.round(Number(el?.value) || 0)) }); app.cache?.clear(); },
+  'set-scheme-pct': ({ el, app }) => { saveSettings({ schemeDiscountPct: Math.max(0, Math.min(50, Math.round(Number(el?.value) || 0))) }); app.cache?.clear(); },
   'set-email': ({ ctx, el }) => {
     const v = String(el?.value || '').trim();
     if (v && !validEmail(v)) { (ctx.ui ||= {}).settingsNote = ctx.t('That email address does not look right.'); return; }
@@ -187,6 +219,77 @@ export const actions = {
   },
   'import-clear': ({ app, api }) => { clearImport(); app.cache?.clear(); api.render(); return false; },
   'admin-toggle-agent': ({ ctx, data }) => { ctx.m.toggleAgent(data.id); },
-  'admin-set-channel': ({ app, data, api }) => { app.config.channel = data.ch; api.syncUrl?.(); },
-  'admin-set-rtm': ({ app, data, api }) => { app.config.rtm = data.rtm; api.syncUrl?.(); },
+  'admin-set-channel': ({ app, data, api }) => { app.config.channel = data.ch; app.cache?.clear(); api.syncUrl?.(); },
+  'admin-set-rtm': ({ app, data, api }) => { app.config.rtm = data.rtm; app.cache?.clear(); api.syncUrl?.(); },
+  'set-server-url': ({ ctx, el }) => { saveSettings({ serverUrl: String(el?.value || '').trim().replace(/\/$/, '') }); (ctx.ui ||= {}).serverNote = ''; },
+  'set-sync-email': ({ el }) => { saveSettings({ syncEmail: String(el?.value || '').trim() }); },
+  'set-sync-connector': ({ el }) => { saveSettings({ syncConnector: el?.value || 'erp_json' }); },
+  'server-login': ({ ctx, app, api }) => {
+    const S = loadSettings();
+    const base = S.serverUrl;
+    if (!base) { (ctx.ui ||= {}).serverNote = 'Enter a server URL first'; ctx.ui.serverOk = false; return; }
+    fetch(`${base}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: S.syncEmail || 'rep@acme.com', tenantId: 'tenant-acme-global' }),
+    }).then((r) => r.json().then((d) => ({ ok: r.ok, d }))).then(({ ok, d }) => {
+      if (ok && d.token) {
+        saveSettings({ syncToken: d.token });
+        (ctx.ui ||= {}).serverNote = `Signed in as ${d.user?.email || 'user'}`;
+        ctx.ui.serverOk = true;
+      } else {
+        (ctx.ui ||= {}).serverNote = d.error || 'Sign-in rejected';
+        ctx.ui.serverOk = false;
+      }
+      api.render();
+    }).catch(() => { (ctx.ui ||= {}).serverNote = 'Unreachable from browser'; ctx.ui.serverOk = false; api.render(); });
+    return false;
+  },
+  'test-server-health': ({ ctx, api }) => {
+    const base = loadSettings().serverUrl;
+    if (!base) { (ctx.ui ||= {}).serverNote = 'Enter a server URL first'; ctx.ui.serverOk = false; return; }
+    fetch(`${base}/api/v1/health`).then((r) => r.json()).then((d) => {
+      (ctx.ui ||= {}).serverNote = d.status === 'healthy' ? `Connected: ${d.service}` : 'Unexpected reply';
+      ctx.ui.serverOk = d.status === 'healthy';
+      api.render();
+    }).catch(() => {
+      (ctx.ui ||= {}).serverNote = 'Unreachable from browser';
+      ctx.ui.serverOk = false;
+      api.render();
+    });
+    return false;
+  },
+  'fetch-server-orders': ({ ctx, app, api }) => {
+    const S = loadSettings();
+    const base = S.serverUrl;
+    if (!base) { (ctx.ui ||= {}).serverNote = 'Enter a server URL first'; ctx.ui.serverOk = false; return; }
+    const headers = S.syncToken ? { Authorization: `Bearer ${S.syncToken}` } : { 'X-Tenant-ID': app.config.industryId || 'default' };
+    fetch(`${base}/api/v1/orders`, { headers }).then((r) => r.json()).then((d) => {
+      const list = Array.isArray(d.orders) ? d.orders : [];
+      (ctx.ui ||= {}).serverOrders = list;
+      ctx.ui.serverNote = `Pulled ${list.length} order(s)`;
+      ctx.ui.serverOk = true;
+      api.render();
+    }).catch(() => {
+      (ctx.ui ||= {}).serverNote = 'Could not pull orders from server';
+      ctx.ui.serverOk = false;
+      api.render();
+    });
+    return false;
+  },
+  'export-server-orders': ({ ctx, app, api }) => {
+    const S = loadSettings();
+    const base = S.serverUrl;
+    if (!base) { (ctx.ui ||= {}).serverNote = 'Enter a server URL first'; ctx.ui.serverOk = false; return; }
+    const fmt = S.syncConnector || 'erp_json';
+    const headers = S.syncToken ? { Authorization: `Bearer ${S.syncToken}` } : { 'X-Tenant-ID': app.config.industryId || 'default' };
+    fetch(`${base}/api/v1/orders/export?format=${encodeURIComponent(fmt)}`, { headers }).then((r) => r.text()).then((body) => {
+      const isCsv = fmt === 'csv';
+      downloadText(`server-orders-${fmt}-${new Date().toISOString().slice(0, 10)}.${isCsv ? 'csv' : 'json'}`, body, isCsv ? 'text/csv;charset=utf-8' : 'application/json');
+      (ctx.ui ||= {}).serverNote = `Downloaded ${fmt} export`;
+      ctx.ui.serverOk = true;
+      api.render();
+    }).catch(() => { (ctx.ui ||= {}).serverNote = 'Export failed'; ctx.ui.serverOk = false; api.render(); });
+    return false;
+  },
 };

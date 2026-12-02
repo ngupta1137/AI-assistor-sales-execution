@@ -124,6 +124,41 @@ export async function handleApiRoute(req, res, url, body) {
     }
   }
 
+  // 8b. Orders Connector / ERP Export (CSV, ERP JSON, Salesforce, Dynamics, SAP)
+  if (method === 'GET' && path === '/api/v1/orders/export') {
+    const format = (url.searchParams.get('format') || 'erp_json').toLowerCase();
+    const orders = globalStore.getOrders(tenantId);
+    if (format === 'csv') {
+      const escCsv = (v) => {
+        const s = String(v ?? '');
+        return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const head = ['submitted_at', 'rep', 'customer_id', 'customer', 'product', 'quantity', 'unit_price', 'price_source', 'line_total', 'needs_approval'];
+      const rows = [];
+      for (const o of orders) {
+        const lines = (o.lines && o.lines.length ? o.lines : o.items) || [];
+        if (!lines.length) {
+          rows.push([o.createdAt, o.rep || o.repId || '', o.accountId || '', o.accountName || '', '', 0, '', '', Number(o.totalAmount || 0).toFixed(2), o.status === 'pending_approval' ? 'yes' : 'no']);
+        } else {
+          for (const l of lines) {
+            rows.push([o.createdAt, o.rep || o.repId || '', o.accountId || '', o.accountName || '', l.name || l.offeringId || '', l.qty ?? l.quantity ?? 0, l.unitPrice ?? '', 'server', Number(l.lineTotal ?? ((l.unitPrice || 0) * (l.qty ?? l.quantity ?? 0))).toFixed(2), o.status === 'pending_approval' ? 'yes' : 'no']);
+          }
+        }
+      }
+      const csv = [head, ...rows].map((r) => r.map(escCsv).join(',')).join('\n') + '\n';
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+      return res.end(csv);
+    }
+    const records = orders.map((o) => {
+      const lines = (o.lines && o.lines.length ? o.lines : o.items) || [];
+      if (format === 'salesforce') return { attributes: { type: 'Order' }, EffectiveDate: o.createdAt.slice(0, 10), AccountId: o.accountId, Status: o.status, TotalAmount: o.totalAmount, OrderItems: lines };
+      if (format === 'dynamics') return { '@odata.type': 'Microsoft.Dynamics.CRM.salesorder', salesorderid: o.id, customerid: o.accountId, totalamount: o.totalAmount, statecode: o.status, salesorderdetails: lines };
+      if (format === 'sap') return { SalesOrder: o.id, SoldToParty: o.accountId, TransactionCurrency: o.currency || 'USD', TotalNetAmount: o.totalAmount, CreatedAt: o.createdAt, Items: lines };
+      return o;
+    });
+    return json(res, 200, { connector: format, tenantId, exportedAt: new Date().toISOString(), count: records.length, records });
+  }
+
   // 8. Orders
   if (path === '/api/v1/orders') {
     if (method === 'POST') {

@@ -30,15 +30,33 @@ export function ordersCsv(ctx, accountId) {
   return [HEAD, ...rows].map((r) => r.map(csvCell).join(',')).join('\n') + '\n';
 }
 
-/** mailto: link with the {order} in the body, for the branch inbox the admin set. */
-export function orderMailto(ctx, accountId, to) {
+/** End-of-shift CSV combining route orders total and logged collections/returns. */
+export function shiftCsv(ctx, shift) {
+  const { data } = ctx;
+  const head = ['date', 'rep', 'orders_sent', 'orders_total', 'cash_collected', 'digital_or_check', 'credit_extended', 'returns_count', 'deposit_ref', 'settled'];
+  const row = [
+    new Date().toISOString().slice(0, 10),
+    data.rep?.name || 'Rep',
+    shift.ordersSent || 0,
+    Number(shift.ordersTotal || 0).toFixed(2),
+    Number(shift.cash || 0).toFixed(2),
+    Number(shift.digital || 0).toFixed(2),
+    Number(shift.credit || 0).toFixed(2),
+    shift.returns || 0,
+    shift.depositRef || '',
+    shift.closed ? 'yes' : 'no',
+  ];
+  return [head, row].map((r) => r.map(csvCell).join(',')).join('\n') + '\n';
+}
+
+/** Plain-text {order} summary shared by email and mobile share/copy hand-off. */
+export function orderSummaryText(ctx, accountId) {
   const { t, fmt, data, m } = ctx;
   const a = data.byId[accountId];
   const lines = m.orderLines(accountId).filter((l) => l.qty > 0);
   const total = lines.reduce((s, l) => s + l.total, 0);
   const st = m.orderState(accountId);
-  const subject = t('{Order} for {name} ({id})', { name: a.name, id: a.id });
-  const body = [
+  return [
     t('{Order} from {rep} for {name} ({id}).', { rep: data.rep.name, name: a.name, id: a.id }),
     '',
     ...lines.map((l) => `${l.qty} x ${t(l.offering.name)}${l.unitPrice == null ? ` (${t('price set by people')})` : ` @ ${fmt.price(l.unitPrice)}`}`),
@@ -46,6 +64,14 @@ export function orderMailto(ctx, accountId, to) {
     `${t('Total')}: ${fmt.money(total)}`,
     st.needsApproval ? t('This {order} needs approval before it is keyed.') : '',
     t('Prices are a guide for the branch to confirm. Sent from AI Assistor; not entered in the ERP.'),
-  ].filter((x) => x !== null).join('\n');
+  ].filter((x) => x !== null && x !== '').join('\n');
+}
+
+/** mailto: link with the {order} in the body, for the branch inbox the admin set. */
+export function orderMailto(ctx, accountId, to) {
+  const { t, data } = ctx;
+  const a = data.byId[accountId];
+  const subject = t('{Order} for {name} ({id})', { name: a.name, id: a.id });
+  const body = orderSummaryText(ctx, accountId);
   return `mailto:${encodeURIComponent(to || '')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

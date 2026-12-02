@@ -7,6 +7,7 @@ import { esc, icon, pill, bar } from '../ui.js';
 import { loadSettings, saveSettings, downloadText, csvCell } from '../data/pilot-settings.js';
 import { activeImport } from '../data/import-cache.js';
 import { loadLedger, saveSnapshot, scoreSnapshot, ledgerCsv, clearLedger } from '../data/ledger.js';
+import { rollupOrderCsvs, rollupCsvText } from '../data/order-rollup.js';
 
 const KINDS = [
   { id: 'd-lapsed', label: 'Gone quiet', how: 'No {order} for more than two and a half times its usual gap, and at least 45 days. Amount: one month of its sales over the last year.' },
@@ -28,12 +29,35 @@ function uptake(ctx) {
   return Object.entries(by).map(([name, k]) => ({ name, k, pct: Math.round((k / n) * 100) })).sort((x, y) => y.k - x.k);
 }
 
+function rollupCard(ctx) {
+  const { t, fmt, ui = {} } = ctx;
+  const ru = ui.rollup;
+  return `<section class="card" id="order-rollup">
+    <h2>${esc(t('Branch {order} roll-up'))}</h2>
+    <p class="small muted">${esc(t('Merge downloaded {order} CSV files from multiple {reps} into one file for back-office entry. Everything stays in this browser.'))}</p>
+    <label class="file-pick"><span>${esc(t('Choose {rep} {order} CSV files'))}</span><input type="file" multiple accept=".csv,text/csv" data-change="rollup-files" id="rollup-files"></label>
+    ${ru ? `<div class="stat-tiles four" style="margin-top:10px">
+      <div><b class="tnum">${ru.totalOrders}</b><small>${esc(t('{orders}'))}</small></div>
+      <div><b class="tnum">${ru.totalLines}</b><small>${esc(t('lines'))}</small></div>
+      <div><b class="tnum">${esc(fmt.moneyShort(ru.totalValue))}</b><small>${esc(t('total'))}</small></div>
+      <div><b class="tnum">${ru.approvalsNeeded}</b><small>${esc(t('for approval'))}</small></div>
+    </div>
+    ${ru.reps.length ? `<ul class="group list" style="margin-top:8px">${ru.reps.map((r) => `<li class="row"><span class="row-main"><b>${esc(r.rep)}</b><small>${esc(t('{o} {orders} · {l} lines', { o: r.orders, l: r.lines }))}${r.approvals ? ` · ${esc(t('{a} need approval', { a: r.approvals }))}` : ''}</small></span><b class="money tnum">${esc(fmt.money(r.total))}</b></li>`).join('')}</ul>` : ''}
+    ${ru.warnings.length ? `<ul class="dot-list" style="margin-top:6px">${ru.warnings.map((w) => `<li class="small warn-text">${esc(w)}</li>`).join('')}</ul>` : ''}
+    <div class="btn-row" style="margin-top:10px">
+      ${ru.rows.length ? `<button class="btn primary sm" data-act="rollup-csv" id="rollup-csv">${icon('note', 16)} ${esc(t('Download merged CSV'))}</button>` : ''}
+      <button class="btn text sm" data-act="rollup-clear" id="rollup-clear">${esc(t('Clear'))}</button>
+    </div>` : ''}
+  </section>`;
+}
+
 export function render(ctx) {
   const { t, fmt, data } = ctx;
   if (!data.imported) {
     return `<section class="page-head"><h1>${esc(t('Money map'))}</h1></section>
     <div class="card" id="money-empty"><p>${esc(t('The money map reads your own {accounts} and {orders} files. Load them in Admin, Your data, and it shows who has gone quiet, who is due to {order} again and which {offerings} are missing, with every figure from your file.'))}</p>
-    <a class="btn primary" href="#/admin" data-act="open-import">${esc(t('Load your data'))}</a></div>`;
+    <a class="btn primary" href="#/admin" data-act="open-import">${esc(t('Load your data'))}</a></div>
+    ${rollupCard(ctx)}`;
   }
   const S = loadSettings();
   const rows = moneyRows(ctx);
@@ -100,6 +124,7 @@ export function render(ctx) {
       </div><button class="btn text sm" data-act="ledger-csv" data-id="${s.id}">${esc(t('CSV'))}</button></li>`).join('')}</ul>
       <button class="btn text sm" data-act="ledger-clear">${esc(t('Delete saved lists'))}</button>` : ''}
   </section>
+  ${rollupCard(ctx)}
   <p class="foot-note">${esc(t('Rules on your file, no model. The file stays in this browser.'))}</p>`;
 }
 
@@ -129,4 +154,21 @@ export const actions = {
     return false;
   },
   'ledger-clear': ({ ctx }) => { clearLedger(); (ctx.ui ||= {}).ledgerToast = ctx.t('Saved lists deleted.'); },
+  'rollup-files': ({ ctx, el, api }) => {
+    const files = Array.from(el?.files || []);
+    if (!files.length) return false;
+    Promise.all(files.map((f) => f.text().then((text) => ({ name: f.name, text })))).then((loaded) => {
+      (ctx.ui ||= {}).rollup = rollupOrderCsvs(loaded);
+      api.render();
+    });
+    return false;
+  },
+  'rollup-csv': ({ ctx }) => {
+    const ru = ctx.ui?.rollup;
+    if (!ru?.rows?.length) return false;
+    downloadText(`branch-orders-rollup-${new Date().toISOString().slice(0, 10)}.csv`, rollupCsvText(ru));
+    ctx.m.logAudit(ctx.data.admin?.name || ctx.data.manager?.name || 'Supervisor', ctx.t('Exported consolidated {order} roll-up ({n} lines)', { n: ru.totalLines }));
+    return false;
+  },
+  'rollup-clear': ({ ctx }) => { if (ctx.ui) ctx.ui.rollup = null; },
 };

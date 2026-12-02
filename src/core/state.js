@@ -160,22 +160,29 @@ export function createModel(ctx) {
   };
 
   // ---- Orders ----
+  const catalog = data.catalogOfferings || industry.offerings;
+  const findOffering = (id) => catalog.find((x) => x.id === id);
+
   const orderState = (accountId) => {
     if (!s.orders[accountId]) {
       const p = plannedFor(accountId);
-      s.orders[accountId] = { qty: Object.fromEntries((p ? p.order : []).map((l) => [l.offeringId, l.suggested])), submitted: false };
+      s.orders[accountId] = { qty: Object.fromEntries((p ? p.order : []).map((l) => [l.offeringId, l.suggested])), addedLines: [], submitted: false };
     }
+    if (!s.orders[accountId].addedLines) s.orders[accountId].addedLines = [];
     return s.orders[accountId];
   };
   const orderLines = (accountId) => {
     const p = plannedFor(accountId);
     const st = orderState(accountId);
-    return (p ? p.order : []).map((l) => {
-      const o = industry.offerings.find((x) => x.id === l.offeringId);
+    const base = p ? p.order : [];
+    const seen = new Set(base.map((l) => l.offeringId));
+    const combined = [...base, ...(st.addedLines || []).filter((l) => !seen.has(l.offeringId))];
+    return combined.map((l) => {
+      const o = findOffering(l.offeringId) || { id: l.offeringId, name: l.name || l.offeringId, category: l.category || 'Catalog', unit: l.unit || 'unit', price: l.filePrice ?? null, status: 'core' };
       // On a customer's own data the price is what they paid on recent {orders}; otherwise the catalogue list price.
       const unitPrice = l.filePrice != null ? l.filePrice : localPrice(o.price, country);
-      const qty = st.qty[l.offeringId] ?? l.suggested;
-      return { ...l, offering: o, unitPrice, priceSource: l.filePrice != null ? 'file' : 'list', qty, total: unitPrice == null ? 0 : unitPrice * qty, changed: qty !== l.suggested };
+      const qty = st.qty[l.offeringId] ?? l.suggested ?? 0;
+      return { ...l, offering: o, unitPrice, priceSource: l.filePrice != null ? 'file' : 'list', qty, total: unitPrice == null ? 0 : unitPrice * qty, changed: qty !== (l.suggested ?? 0) };
     });
   };
   /** Evaluates the pack's order rules against the current lines. */
@@ -219,6 +226,48 @@ export function createModel(ctx) {
     const st = orderState(accountId);
     if (st.submitted || !Number.isInteger(qty)) return false;
     st.qty[offeringId] = Math.max(0, Math.min(999, qty));
+    return true;
+  };
+  const addOrderLine = (accountId, offeringId, qty = 1, filePrice = null) => {
+    const st = orderState(accountId);
+    if (st.submitted) return false;
+    const o = findOffering(offeringId);
+    if (!o) return false;
+    const existing = orderLines(accountId).find((l) => l.offeringId === offeringId);
+    if (existing) {
+      st.qty[offeringId] = Math.min(999, (st.qty[offeringId] ?? existing.qty ?? 0) + qty);
+      return true;
+    }
+    st.addedLines.push({
+      offeringId: o.id,
+      name: o.name,
+      category: o.category,
+      unit: o.unit,
+      suggested: 0,
+      filePrice: filePrice != null ? filePrice : (o.fromFile ? o.price : null),
+      reason: 'Added during this {visit}.',
+      vars: {},
+    });
+    st.qty[o.id] = Math.max(1, Math.min(999, qty));
+    return true;
+  };
+  const addOrderProductByName = (accountId, productName, qty = 1, filePrice = null) => {
+    const clean = String(productName || '').trim();
+    if (!clean) return false;
+    const match = catalog.find((o) => o.name.toLowerCase() === clean.toLowerCase());
+    if (match) return addOrderLine(accountId, match.id, qty, filePrice);
+    const id = `CUSTOM-${clean.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24)}`;
+    const st = orderState(accountId);
+    if (st.submitted) return false;
+    if (!orderLines(accountId).some((l) => l.offeringId === id)) {
+      st.addedLines.push({
+        offeringId: id, name: clean, category: 'Requested {offering}', unit: 'unit', suggested: 0,
+        filePrice, reason: 'Added during this {visit}.', vars: {},
+      });
+      st.qty[id] = Math.max(1, qty);
+    } else {
+      st.qty[id] = Math.min(999, (st.qty[id] || 0) + qty);
+    }
     return true;
   };
   /** Re-checks every rule here, not only in the button: blocked rules or a stopped Order agent refuse the submit. */
@@ -482,7 +531,7 @@ export function createModel(ctx) {
 
   return {
     session: s, plannedFor, briefItems, actionsOf, approvalRoute, lastVisitDays, openGaps, doneGaps, findAction, decision, decide, undo, counts, outcome, recordOutcome, setEvidence,
-    orderLines, orderRules, orderState, setQty, submitOrder, visitDone, completeVisit, visitSummary, nextAccount,
+    orderLines, orderRules, orderState, setQty, addOrderLine, addOrderProductByName, submitOrder, visitDone, completeVisit, visitSummary, nextAccount,
     selfStats, exceptions, acknowledge, decideException, agentStopped, toggleAgent, closedToday, toggleClosed, logAudit, audit: () => s.audit,
     ruleForItem, itemOutcome, resolveClarify, refreshStale, flagRecommendation, getFlag, isExactWordingRead, readExactWording,
     retireRule, isRuleRetired, getGapBacklog, claimGap, setForcedCase, getForcedCase, clearForcedCase, createException,

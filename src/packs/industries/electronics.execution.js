@@ -45,7 +45,7 @@ export default {
     roles: { salesman: 'Multi-brand sales rep', exec: 'Commercial director', partner: 'Distributor manager' },
     partner: "distributor",
     consultative: ["chain"],
-    orderLed: ["mbo"],
+    orderLed: ["mbo", "b2b"],
     termsSource: "Each retailer agreement and the approved scheme",
     standardOwner: "The trade marketing team",
     retentionSignal: "A rival brand took display space since the last visit",

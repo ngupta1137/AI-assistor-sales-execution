@@ -78,7 +78,7 @@ export function render(ctx) {
   const nextStop = stops.find((s) => !m.visitDone(s.accountId)) || stops[0];
   const heads = headsUps(ctx, stops);
   const wide = ['tablet', 'desktop'].includes(ctx.app?.vp);
-  const unplanned = data.accounts.filter((acc) => !data.planned.some((p) => p.accountId === acc.id)).slice(0, 5);
+  const unplanned = data.accounts.filter((acc) => !data.planned.some((p) => p.accountId === acc.id));
   const adhocModal = ctx.ui?.adhocOpen ? adhocSheet(ctx, unplanned) : '';
   const totalKm = stops.reduce((x, s) => x + s.km, 0);
   const done = (id) => m.visitDone(id);
@@ -137,14 +137,19 @@ export function render(ctx) {
 }
 
 function adhocSheet(ctx, unplanned) {
-  const { t, fmt } = ctx;
+  const { t } = ctx;
+  const q = String(ctx.ui?.adhocSearch || '').trim().toLowerCase();
+  const list = (q
+    ? unplanned.filter((acc) => acc.name.toLowerCase().includes(q) || String(acc.id).toLowerCase().includes(q) || String(acc.area || '').toLowerCase().includes(q))
+    : unplanned).slice(0, 20);
   return `<div class="presenter-backdrop" data-act="close-adhoc" aria-hidden="true"></div>
   <section class="as-sheet" role="dialog" aria-modal="true" aria-labelledby="adhoc-title" style="height:auto;max-height:85%;overflow-y:auto;z-index:90">
     <header class="as-head"><div><h2 id="adhoc-title">${icon('route', 18)} ${esc(t('Add a stop'))}</h2><small>${esc(t('Pick a {account} that is not on today\'s route.'))}</small></div>
       <button class="icon-btn" data-act="close-adhoc" aria-label="Close dialog">${icon('x', 20)}</button></header>
     <div style="padding:var(--s4);display:flex;flex-direction:column;gap:var(--s3)">
-      <ul class="group list">${unplanned.map((acc) => `<li class="row"><span class="row-main"><b>${esc(acc.name)}</b><small>${esc(t(acc.type))} · ${esc(t('Tier {tier}', { tier: acc.tier }))} · ${esc(acc.area)}</small></span>
-        <button class="btn primary sm" data-act="add-adhoc-stop" data-id="${acc.id}">${esc(t('Add'))}</button></li>`).join('')}</ul>
+      <input class="input" id="adhoc-search" type="search" value="${esc(ctx.ui?.adhocSearch || '')}" data-input="adhoc-search" placeholder="${esc(t('Search {accounts} by name, ID or {area}'))}" style="min-height:44px">
+      <ul class="group list">${list.map((acc) => `<li class="row"><span class="row-main"><b>${esc(acc.name)}</b><small>${esc(t(acc.type))} · ${esc(t('Tier {tier}', { tier: acc.tier }))} · ${esc(acc.area)}</small></span>
+        <button class="btn primary sm" data-act="add-adhoc-stop" data-id="${acc.id}" style="min-height:44px;min-width:44px">${esc(t('Add'))}</button></li>`).join('') || `<li class="empty">${esc(t('No matching {accounts}.'))}</li>`}</ul>
       <button class="btn secondary block" data-act="close-adhoc">${esc(t('Cancel'))}</button>
     </div>
   </section>`;
@@ -164,6 +169,7 @@ export const actions = {
   },
   'open-adhoc': ({ ctx }) => { (ctx.ui ||= {}).adhocOpen = true; },
   'close-adhoc': ({ ctx }) => { (ctx.ui ||= {}).adhocOpen = false; },
+  'adhoc-search': ({ ctx, el }) => { (ctx.ui ||= {}).adhocSearch = el.value; },
   'add-adhoc-stop': ({ ctx, data }) => {
     const acc = ctx.data.byId[data.id];
     if (acc) {

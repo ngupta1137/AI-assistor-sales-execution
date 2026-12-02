@@ -4,6 +4,8 @@
 import { esc, icon, pill } from '../ui.js';
 import { wording } from '../wording.js';
 import { goal, visitMoney, repState, contactWindow, firstName, todayStops, lowerFirst } from '../rep/insights.js';
+import { loadSettings, downloadText } from '../data/pilot-settings.js';
+import { orderMailto, ordersCsv, orderSummaryText } from '../rep/order-export.js';
 
 export function render(ctx, [accountId]) {
   const { t, fmt, data, m, industry } = ctx;
@@ -55,7 +57,15 @@ export function render(ctx, [accountId]) {
 
   ${blocking.length ? `<div class="notice bad" id="wrap-blocked">${icon('stop', 18)}<span><b>${esc(t('Cannot send yet.'))}</b> ${esc(blocking.map((r) => t(r.text, rv(r))).join(' '))}</span></div>` : ''}
   ${!blocking.length && approval.length && !os.submitted ? `<div class="notice warn">${icon('shield', 18)}<span>${esc(t('This {order} goes to your {manager} for approval first: {why}', { why: approval.map((r) => t(r.text, rv(r))).join(' ') }))}</span></div>` : ''}
-  ${os.submitted ? `<div class="notice good" id="wrap-sent">${icon('check', 18)}<span>${os.needsApproval ? esc(t('Sent for approval to the {who}.', { who: os.route === 'kam' ? t('{kam}') : t('{manager}') })) : esc(t('{Order} sent.'))}</span></div>` : ''}
+  ${os.submitted ? `<div class="notice good" id="wrap-sent">${icon('check', 18)}<span>${os.needsApproval ? esc(t('Sent for approval to the {who}.', { who: os.route === 'kam' ? t('{kam}') : t('{manager}') })) : esc(t('{Order} sent.'))}</span></div>
+    ${(() => {
+      const S = loadSettings();
+      return `<div class="btn-row" id="wrap-handoff" style="margin-bottom:8px">
+        <a class="btn secondary sm" id="wrap-order-email" style="flex:1" href="${esc(orderMailto(ctx, a.id, S.orderEmail))}">${icon('note', 16)} ${esc(S.orderEmail ? t('Email to {to}', { to: S.orderEmail }) : t('Email the {order}'))}</a>
+        <button class="btn secondary sm" style="flex:1" data-act="wrap-order-csv" data-id="${a.id}" id="wrap-order-csv">${icon('note', 16)} ${esc(t('Download file'))}</button>
+        <button class="btn secondary sm" style="flex:1" data-act="wrap-order-copy" data-id="${a.id}" id="wrap-order-copy">${icon('ask', 16)} ${esc(t('Share / Copy'))}</button>
+      </div>${ctx.ui?.wrapCopyToast ? `<p class="small good-text">${esc(ctx.ui.wrapCopyToast)}</p>` : ''}`;
+    })()}` : ''}
   ${follow ? `<div class="head-item">${icon('calendar', 18)}<span><b>${esc(t('Follow-up set for {date}:', { date: fmt.dateShort(new Date(follow.at)) }))}</b> ${esc(follow.text)}</span></div>` : ''}
 
   <div class="sticky-actions one">
@@ -90,5 +100,21 @@ export const actions = {
     if (!ctx.m.visitDone(data.id)) ctx.m.completeVisit(data.id);
     api.navigate('#/today');
     return false;
+  },
+  'wrap-order-csv': ({ ctx, data }) => {
+    const a = ctx.data.byId[data.id];
+    downloadText(`order-${a.id}-${new Date().toISOString().slice(0, 10)}.csv`, ordersCsv(ctx, a.id));
+    ctx.m.logAudit(ctx.data.rep.name, ctx.t('Downloaded the {order} file for {name}', { name: a.name }));
+    return false;
+  },
+  'wrap-order-copy': ({ ctx, data, api }) => {
+    const text = orderSummaryText(ctx, data.id);
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      navigator.share({ title: ctx.t('{Order}'), text }).catch(() => {});
+    } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => { (ctx.ui ||= {}).wrapCopyToast = ctx.t('Summary copied. Ready to paste in email or chat.'); api.render(); }).catch(() => {});
+      return false;
+    }
+    (ctx.ui ||= {}).wrapCopyToast = ctx.t('Summary ready to share.');
   },
 };

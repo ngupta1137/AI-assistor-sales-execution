@@ -73,6 +73,20 @@ ok(b.planned.some((p) => p.order.some((l) => /last three/.test(l.reason))), 'bui
 const s1 = generate(INDUSTRIES.find((x) => x.id === 'building'), COUNTRIES.find((x) => x.id === 'US'), { fmt: createFormat(COUNTRIES.find((x) => x.id === 'US')) });
 ok(s1.accounts[0].id === 'A01' && !s1.imported, 'sample path unchanged');
 
+// Custom unmatched ERP products + optional products catalog + rep territory filter
+const custRepCsv = 'customer_id,name,rep\n' + Array.from({ length: 8 }, (_, i) => `R${i + 1},Beta Account ${i + 1},${i < 4 ? 'Sam Lee' : 'Priya Nair'}`).join('\n') + '\n';
+const ordCustomCsv = 'customer_id,order_id,date,product,quantity,value\n'
+  + 'R1,O1,2026-10-01,Custom Solvent 50L,4,800\nR1,O2,2026-11-01,Custom Solvent 50L,6,1200\n'
+  + 'R2,O3,2026-11-02,Custom Solvent 50L,5,1000\nR5,O4,2026-11-03,Custom Roller 9in,10,200\n';
+const prodCsv = 'product_id,name,category,unit,price\nCAT99,Custom Roller 9in,Tools,piece,22.5\n';
+const customImp = normaliseImport(custRepCsv, ordCustomCsv, { productsText: prodCsv });
+ok(customImp.ok && customImp.products.length === 1 && customImp.report.stats.reps === 2, 'custom catalog and multi-rep import parses cleanly');
+const custAll = generate(INDUSTRIES.find((x) => x.id === 'building'), COUNTRIES.find((x) => x.id === 'US'), { fmt: createFormat(COUNTRIES.find((x) => x.id === 'US')), imported: { ...customImp, id: 'custom' } });
+ok(custAll.catalogOfferings.some((o) => o.name === 'Custom Solvent 50L' && o.fromFile), 'unmatched product in orders CSV auto-added to catalogOfferings');
+ok(custAll.byId.R1.importedLines.some((l) => Math.abs(l.filePrice - 200) < 0.01), 'unmatched product builds order draft line with file price');
+const custFiltered = generate(INDUSTRIES.find((x) => x.id === 'building'), COUNTRIES.find((x) => x.id === 'US'), { fmt: createFormat(COUNTRIES.find((x) => x.id === 'US')), imported: { ...customImp, id: 'custom-f' }, pilot: { repFilter: 'Sam Lee' } });
+ok(custFiltered.accounts.length === 4 && custFiltered.accounts.every((a) => a.repName === 'Sam Lee'), 'repFilter isolates selected rep territory');
+
 if (failures.length) {
   console.error(`Import unit checks: ${failures.length} failures (${checks} checks)`);
   for (const f of failures) console.error('  x ' + f);

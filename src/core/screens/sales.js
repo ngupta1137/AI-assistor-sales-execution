@@ -6,8 +6,12 @@ import { esc, icon, pill } from '../ui.js';
 import { roles, LIFE } from '../execution/roles.js';
 import { signals, exOf, archetypeOf } from '../execution/model.js';
 import { personFor } from '../personas.js';
+import { repState } from '../rep/insights.js';
+import { loadSettings, downloadText } from '../data/pilot-settings.js';
+import { shiftCsv } from '../rep/order-export.js';
 
 const offName = (industry, id) => industry.offerings.find((o) => o.id === id)?.name || id;
+const shiftOf = (ctx) => (repState(ctx).shift ||= { cash: 0, digital: 0, credit: 0, returns: 0, depositRef: '', note: '', closed: false });
 
 export const actions = {
   'sales-qty': ({ ctx, data }) => {
@@ -29,6 +33,25 @@ export const actions = {
     return 'nav';
   },
   'new-advance': ({ ctx, data }) => { roles(ctx).advance(data.id); },
+  'shift-field': ({ ctx, el, data }) => {
+    const sh = shiftOf(ctx);
+    sh[data.key] = ['cash', 'digital', 'credit', 'returns'].includes(data.key) ? Math.max(0, Number(el.value) || 0) : el.value;
+    sh.closed = false;
+  },
+  'shift-close': ({ ctx }) => {
+    const sh = shiftOf(ctx);
+    sh.closed = true;
+    ctx.m.logAudit(personFor(ctx, 'salesman').name, ctx.t('Signed end-of-shift route tally'));
+  },
+  'shift-csv': ({ ctx }) => {
+    const R = roles(ctx);
+    const sentStops = R.salesSubmitted();
+    const total = sentStops.reduce((s, id) => s + R.lineValue(id), 0);
+    const sh = shiftOf(ctx);
+    downloadText(`shift-tally-${new Date().toISOString().slice(0, 10)}.csv`, shiftCsv(ctx, { ...sh, ordersSent: sentStops.length, ordersTotal: total }));
+    ctx.m.logAudit(personFor(ctx, 'salesman').name, ctx.t('Downloaded end-of-shift route tally CSV'));
+    return false;
+  },
 };
 
 function route(ctx) {
@@ -52,7 +75,8 @@ function route(ctx) {
   <section class="page-head"><h1>${esc(t('Route for {name}', { name: me.first }))}</h1>
     <p class="muted">${esc(t('{n} short {visits}. The {order} leads; one or two actions fit each {visit}.', { n: stops.length }))}${ex.partner ? ' ' + esc(t('{Orders} go to the {partner}.', { partner: ex.partner })) : ''}</p></section>
   ${fieldNoticesLite(ctx)}
-  <section class="card tight" id="sales-summary"><div class="facts"><div><small>${esc(t('Stops'))}</small><b>${stops.length}</b></div><div><small>${esc(t('{Orders} sent'))}</small><b id="sales-sent">${sent}</b></div><div><small>${esc(t('New {accounts}'))}</small><b>${news.length}</b></div></div></section>
+  <section class="card tight" id="sales-summary"><div class="facts"><div><small>${esc(t('Stops'))}</small><b>${stops.length}</b></div><div><small>${esc(t('{Orders} sent'))}</small><b id="sales-sent">${sent}</b></div><div><small>${esc(t('New {accounts}'))}</small><b>${news.length}</b></div></div>
+    <div style="margin-top:8px"><a class="btn secondary sm block" href="#/sales/shift" id="open-shift" style="min-height:var(--tap)">${icon('wallet', 16)} ${esc(t('End-of-shift tally'))}</a></div></section>
   <ol class="group list" id="sales-route">${rows}</ol>
   <a class="btn secondary block" href="#/sales/new" id="add-new" style="min-height:var(--tap);margin-top:var(--s3)">${icon('pin', 18)} ${esc(t('Add a new {account} found today'))}</a>
   ${news.length ? `<section class="card" id="new-list"><h2>${esc(t('New {accounts} you added'))}</h2><ul class="bullets small">${news.map((n) => `<li><a class="tap-link" href="#/sales/new/${n.id}"><b>${esc(n.name)}</b></a> ${esc(t('Stage {s} of 6: {stage}', { s: n.stage, stage: t(LIFE[n.stage - 1]) }))}</li>`).join('')}</ul></section>` : ''}
@@ -154,7 +178,44 @@ function lifecycle(ctx, id) {
   </section>`;
 }
 
+function shiftView(ctx) {
+  const { t, fmt } = ctx;
+  const R = roles(ctx);
+  const sentIds = R.salesSubmitted();
+  const totalBilled = sentIds.reduce((s, id) => s + R.lineValue(id), 0);
+  const sh = shiftOf(ctx);
+  const accounted = Number(sh.cash || 0) + Number(sh.digital || 0) + Number(sh.credit || 0);
+  const diff = Math.round((accounted - totalBilled) * 100) / 100;
+  return `
+  <section class="page-head"><a class="back" href="#/sales">${icon('back', 18)} ${esc(t('Route'))}</a><h1>${esc(t('End-of-shift tally'))}</h1>
+    <p class="muted">${esc(t('Totals from {orders} submitted in this session plus collections you record here.', { n: sentIds.length }))}</p></section>
+  <section class="card" id="shift-totals">
+    <div class="stat-tiles">
+      <div><b class="tnum">${sentIds.length}</b><small>${esc(t('{Orders} sent'))}</small></div>
+      <div><b class="tnum money">${esc(fmt.money(totalBilled))}</b><small>${esc(t('Sent value'))}</small></div>
+      <div><b class="tnum money">${esc(fmt.money(accounted))}</b><small>${esc(t('Logged payments'))}</small></div>
+    </div>
+    ${totalBilled > 0 ? `<p class="small ${diff === 0 ? 'good-text' : 'muted'}" style="margin-top:8px">${diff === 0 ? esc(t('Collections match sent {orders}.')) : esc(t('Difference against sent {orders}: {d}', { d: fmt.money(diff) }))}</p>` : ''}
+  </section>
+  <section class="card" id="shift-form"><h2>${esc(t('Record collections and returns'))}</h2>
+    <div class="form-grid">
+      <label>${esc(t('Cash collected'))}<input class="input" type="number" min="0" step="10" id="shift-cash" value="${Number(sh.cash) || 0}" data-change="shift-field" data-key="cash"></label>
+      <label>${esc(t('Checks / transfer'))}<input class="input" type="number" min="0" step="10" id="shift-digital" value="${Number(sh.digital) || 0}" data-change="shift-field" data-key="digital"></label>
+      <label>${esc(t('On terms / credit'))}<input class="input" type="number" min="0" step="10" id="shift-credit" value="${Number(sh.credit) || 0}" data-change="shift-field" data-key="credit"></label>
+      <label>${esc(t('Returned or damaged units'))}<input class="input" type="number" min="0" id="shift-returns" value="${Number(sh.returns) || 0}" data-change="shift-field" data-key="returns"></label>
+      <label>${esc(t('Deposit / slip reference'))}<input class="input" type="text" id="shift-ref" value="${esc(sh.depositRef || '')}" data-change="shift-field" data-key="depositRef" placeholder="DEP-104"></label>
+    </div>
+    ${sh.closed ? `<div class="notice good" id="shift-closed">${icon('check', 16)}<span>${esc(t('Shift tally marked settled for this session.'))}</span></div>` : ''}
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn secondary" data-act="shift-csv" id="shift-csv" style="flex:1">${icon('note', 16)} ${esc(t('Download tally (CSV)'))}</button>
+      <button class="btn primary" data-act="shift-close" id="shift-close" style="flex:1">${icon('check', 16)} ${esc(sh.closed ? t('Settled') : t('Mark shift settled'))}</button>
+    </div>
+  </section>
+  <p class="foot-note">${esc(t('Saved on this phone for hand-off. Not posted to accounting automatically.'))}</p>`;
+}
+
 export function render(ctx, args = []) {
+  if (args[0] === 'shift') return shiftView(ctx);
   if (args[0] === 'new' && args[1]) return lifecycle(ctx, args[1]);
   if (args[0] === 'new') return newForm(ctx);
   if (args[0]) return stop(ctx, args[0]);

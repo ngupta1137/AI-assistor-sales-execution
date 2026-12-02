@@ -17,9 +17,9 @@ This project strictly adheres to honest enterprise architecture labeling:
 | Tier | Component / Capability | Implementation State | Verification Method |
 |---|---|---|---|
 | **BUILT** | 5-Decision Constraint Graph (Coverage, Routing, Action, Order, Outcome) | Built & Interactive | In-browser deterministic solver with live recompute trace |
-| **BUILT** | Offline Local Mutation Engine & Storage Durability | Built & Interactive | IndexedDB + navigator.storage.persist health check |
-| **BUILT** | Rapid In-Visit Blitz Mode (45s) & Account Camera Exemption | Built & Interactive | Client-side execution with KAM-governed policy verification |
-| **BUILT** | RMA Return Claim Logging & Substitute Selector | Built & Interactive | Segregation of duties: AR approval queue, contract parity |
+| **BUILT** | Offline Local Mutation Engine & Service Worker Cache | Built & Interactive | Per-build network-first cache + day-scoped localStorage persistence |
+| **BUILT** | Rep Front Door & Pilot CSV Import Engine | Built & Interactive | Forgiving ERP CSV import, catalog builder, money map & holdout ledger |
+| **BUILT** | Manager Joint-Visit Coaching & Route Shift Tally | Built & Interactive | Competency scorecard (.md) + order-led collections tally CSV |
 | **BUILT** | Supervisory Anti-Gaming & Works Council Safe Mode | Built & Interactive | Anomaly queue, BetrVG 87 rep telemetry anonymization |
 | **BUILT** | 21 Industry Packs x 11 Country Packs (231 Permutations) | Built & Interactive | 360,000+ automated static assertions |
 | **BUILT** | Enterprise Governance (G1 to G14: 7 Outcomes, Rights, Audit Replay) | Built & Interactive | Deterministic card outcomes, exact-wording gate, rule health |
@@ -56,7 +56,7 @@ Then open `http://localhost:5173/?industry=cpg&country=US&persona=rep`. The dev 
 npm run build
 ```
 
-This writes one self-contained file, `docs/index.html` (about 280 KB, no external requests). You can email it or open it from disk with a double click. It works over `file://`.
+This writes one self-contained file, `docs/index.html` (about 2 MB, no external requests). You can email it or open it from disk with a double click. It works over `file://`.
 
 ```bash
 npm test
@@ -68,8 +68,9 @@ This builds, then runs the static checks and the browser checks. The browser che
 
 Load a customer's own export instead of sample data: open the app as `persona=admin`, go to **Admin > Your data**, download the two templates or use your own ERP export, pick the two files, check, then **Use this data**. Files are read in the browser and kept in its local storage; nothing is uploaded.
 
-- Customers file needs `customer_id` and `name`; helpful: segment, lat, lng, opens, closes, contact_name, phone, last_visit.
+- Customers file needs `customer_id` and `name`; helpful: segment, rep, lat, lng, opens, closes, contact_name, phone, last_visit.
 - Orders file needs `customer_id`, `date`, `value` (one row per line); helpful: order_id, product, quantity. Twelve months or more works best.
+- Optional catalog file (`products.csv`): `name`, plus optional `product_id`, `category`, `unit`, `price`. Unmatched product names in `orders.csv` are also added to the catalog automatically.
 - Fictional demo files in ERP style: `node scripts/make-sample-import.mjs` writes `samples/fictional-building-us-*.csv` (use with `industry=building&country=US`).
 - Works offline once loaded: the service worker caches the app (network first, per-build cache) and decisions are saved in the browser for the day.
 - Nothing is invented on real data: where the file is silent (contact names, opening hours, map positions, visit dates) the app says so. Suggestions come from the file (gone quiet, due to order, buying less, products similar customers buy), each with how it is worked out.
@@ -92,7 +93,7 @@ Load a customer's own export instead of sample data: open the app as `persona=ad
 - **Industries:** `cpg`, `pharma`, `meddevices`, `beverages`, `building` (also `paints`), `agri`, `telecom`, `electronics`, `autoparts`, `finserv` (also `fs`), `foodservice`, `industrial`, `apparel`, `energy`, `insurance`, `animalhealth`, `hygiene`, `logistics`, `lastmile` (also `parcel`, `delivery`), `education`, `packaging`.
 - **Countries:** `US`, `UK` (also `GB`), `DE`, `FR`, `AU`, `NZ`, `IN`, `BR`, `ID`, `MX`, `AE` (also `UAE`). Case does not matter. ANZ is two packs, `AU` and `NZ`, because the two have different currencies, holidays and cities.
 - **Personas:** `rep`, `manager`, `admin`.
-- **Hash routes (rep front door):** `#/today`, `#/stop/<id>`, `#/visit/<id>`, `#/wrap/<id>`, `#/load`, `#/numbers`, `#/more`, `#/accounts`, `#/pipeline`, `#/products`, `#/competitors`, `#/spot/<id>`, `#/team`, `#/reports`, `#/cover`, `#/admin`, `#/why`, `#/money`.
+- **Hash routes (rep front door):** `#/today`, `#/stop/<id>`, `#/visit/<id>`, `#/wrap/<id>`, `#/load`, `#/numbers`, `#/more`, `#/accounts`, `#/pipeline`, `#/products`, `#/competitors`, `#/spot/<id>`, `#/team`, `#/reports`, `#/cover`, `#/admin`, `#/why`, `#/money`, `#/coaching-scorecard`, `#/sales/shift`.
 - **Hash routes (detail and governance):** `#/today`, `#/brief/<id>`, `#/account/<id>`, `#/action/<actionId>`, `#/order/<id>`, `#/complete/<id>`, `#/route`, `#/ask`, `#/manager`, `#/agents`, `#/config`, `#/problems`, `#/setup`.
 - An unknown industry or country opens the setup screen with a short note. It does not show an error.
 - Any accent colour is darkened until white text on it reaches 4.5:1 contrast.
@@ -306,7 +307,7 @@ If a build fails with "No Output Directory named public", the deployment ran wit
 - **Refusal patterns are keyword lists.** A rephrased clinical, credit or label question can slip past a pattern and then falls back to "no answer", which is safe but is not a refusal. Patterns need review by a compliance practitioner for each regulated pack before external use.
 - **Assistant answers are guidance plus data, not advice.** Industry answers (`assistantAnswers`) are short practitioner-style guidance written for the demo. They have not been reviewed by an industry specialist.
 - **The assistant is not on the Ask page's launcher.** The full-page Ask view replaces the floating button on that one screen.
-- **State lives in memory.** A page reload resets the demo, by design, so every demo starts clean. Decisions survive switching packs and personas through the presenter menu.
+- **Session state persists for the working day.** Decisions, outcomes and imported data are saved in `localStorage` scoped by date so an offline reload does not lose the rep's day. Pressing Reset in Shift+D clears the demo cleanly.
 - **English UI only.** Names, places, currency and events are local. Right-to-left Arabic and translated UI are P2.
 - **Accessibility is partly verified.** Tap targets are at least 44 px and accent colours pass 4.5:1. A full screen-reader audit has not been done.
 - **Desktop shows a phone frame.** Tablet layout uses the same mobile layout, wider. A tablet-optimised layout was not designed.

@@ -19,6 +19,7 @@ export const SCHEMA = {
       contact_role: ['contactrole', 'role', 'title', 'jobtitle'],
       phone: ['phone', 'telephone', 'mobile', 'contactphone'],
       last_visit: ['lastvisit', 'lastvisitdate', 'lastcall', 'lastcalldate'],
+      rep: ['rep', 'salesrep', 'salesperson', 'owner', 'territory', 'route', 'assignedto'],
     },
   },
   orders: {
@@ -30,6 +31,16 @@ export const SCHEMA = {
       product: ['product', 'productname', 'item', 'itemname', 'sku', 'material', 'description', 'productcode'],
       quantity: ['quantity', 'qty', 'units', 'cases'],
       value: ['value', 'amount', 'netvalue', 'net', 'sales', 'revenue', 'linevalue', 'total', 'netamount'],
+    },
+  },
+  products: {
+    required: ['name'],
+    columns: {
+      product_id: ['productid', 'productcode', 'code', 'material', 'itemid', 'id', 'sku'],
+      name: ['name', 'product', 'productname', 'item', 'itemname', 'description', 'title'],
+      category: ['category', 'group', 'family', 'line'],
+      unit: ['unit', 'uom', 'pack', 'measure'],
+      price: ['price', 'listprice', 'unitprice', 'rate'],
     },
   },
 };

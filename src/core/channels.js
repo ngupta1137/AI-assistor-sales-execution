@@ -90,12 +90,74 @@ export const RTM_ARCHETYPES = {
   },
 };
 
-export function getChannel(id) {
-  return CHANNELS[id] || CHANNELS.modern;
+export function getChannel(id, ctx) {
+  const base = CHANNELS[id] || CHANNELS.modern;
+  if (!ctx?.industry) return base;
+  const { industry } = ctx;
+  const ex = industry.execution || {};
+  const segIds = id === 'traditional' ? (ex.orderLed || []) : (ex.consultative || []);
+  const segNames = (industry.segments || [])
+    .filter((s) => segIds.includes(s.id))
+    .map((s) => s.name);
+  const segLabel = segNames.length
+    ? segNames.join(', ')
+    : (industry.segments || []).map((s) => s.name).slice(0, 2).join(', ');
+  const terms = ex.termsSource || base.commercialTerms;
+  if (id === 'traditional') {
+    const label = segNames.length ? `${segLabel} Route` : 'Independent & Route Trade';
+    return {
+      ...base,
+      name: label,
+      badge: `${segNames[0] || 'Route'} (${base.short})`,
+      summary: `High-frequency coverage for ${segLabel || 'independent accounts'}, fast order capture, and terms aligned to ${terms.toLowerCase()}.`,
+      commercialTerms: terms,
+      stopTag: segNames[0] || 'Route Account',
+      focusArea: `Quick stock check, repeat cadence, and terms aligned to ${terms.toLowerCase()}`,
+    };
+  }
+  const label = segNames.length ? `${segLabel} Key Coverage` : 'Organized Key Accounts';
+  return {
+    ...base,
+    name: label,
+    badge: `${segNames[0] || 'Key Account'} (${base.short})`,
+    summary: `Consultative coverage for ${segLabel || 'priority accounts'} with ${ex.fulfillment?.planShort || 'annual account plans'} and ${ex.standardOwner || 'central'} standards.`,
+    commercialTerms: terms,
+    stopTag: segNames[0] || 'Priority Account',
+    focusArea: `${ex.fulfillment?.planShort || 'Account plan'} milestones, compliance checks, and agreement execution`,
+  };
 }
 
-export function getRtm(id) {
-  return RTM_ARCHETYPES[id] || RTM_ARCHETYPES.dsd;
+export function getRtm(id, ctx) {
+  const base = RTM_ARCHETYPES[id] || RTM_ARCHETYPES.dsd;
+  if (!ctx?.industry) return base;
+  const ex = ctx.industry.execution || {};
+  const f = ex.fulfillment || {};
+  const partnerLabel = ex.partner ? `${ex.partner.charAt(0).toUpperCase()}${ex.partner.slice(1)}` : 'Distribution partner';
+  if (!f.physical && id === 'dsd') {
+    return {
+      ...base,
+      fulfillmentMode: 'Direct Field Activation',
+      fulfillmentDetails: `Completed in the visit with ${f.sourceShort || 'central ops'} tracking and customer confirmation.`,
+      orderLeadTime: 'Same Day',
+    };
+  }
+  if (id === 'distributor') {
+    return {
+      ...base,
+      name: `${partnerLabel}-Led (${base.short})`,
+      badge: `${partnerLabel}-Led`,
+      summary: `Orders routed to the authorized ${f.partnerOrg || 'partner'} (${f.source || 'regional depot'}) for route delivery.`,
+      fulfillmentMode: `${partnerLabel} Delivery`,
+      fulfillmentDetails: `Routed via ${f.partnerOrg || 'partner'} ${f.runner || 'delivery run'} from ${f.source || 'regional depot'}.`,
+    };
+  }
+  if (id === 'non_dsd') {
+    return {
+      ...base,
+      fulfillmentDetails: `Queued for ${f.source || 'central dispatch'} via scheduled ${f.runner || 'delivery run'}.`,
+    };
+  }
+  return base;
 }
 
 /**
@@ -127,10 +189,10 @@ export function renderChannelRtmBar(app, ctx) {
         <small class="muted" style="font-size:10px">${esc(ch.summary)}</small>
       </div>
       <div class="seg-ctl" role="group" aria-label="Trade Channel Selector" style="display:flex;gap:4px">
-        <button class="seg ${currentChannel === 'modern' ? 'on' : ''}" data-act="switch-channel" data-channel="modern" style="min-height:30px;flex:1;font-size:11px;font-weight:600;border-radius:4px">
+        <button class="seg ${currentChannel === 'modern' ? 'on' : ''}" data-act="switch-channel" data-channel="modern" style="min-height:44px;min-width:44px;flex:1;font-size:11px;font-weight:600;border-radius:4px">
           ${icon('brief', 14)} Modern Trade (MT)
         </button>
-        <button class="seg ${currentChannel === 'traditional' ? 'on' : ''}" data-act="switch-channel" data-channel="traditional" style="min-height:30px;flex:1;font-size:11px;font-weight:600;border-radius:4px">
+        <button class="seg ${currentChannel === 'traditional' ? 'on' : ''}" data-act="switch-channel" data-channel="traditional" style="min-height:44px;min-width:44px;flex:1;font-size:11px;font-weight:600;border-radius:4px">
           ${icon('route', 14)} Traditional Trade (TT)
         </button>
       </div>
@@ -143,19 +205,19 @@ export function renderChannelRtmBar(app, ctx) {
         <small class="muted" style="font-size:10px">${esc(rtm.fulfillmentMode)}</small>
       </div>
       <div style="display:flex;gap:4px;flex-wrap:wrap">
-        <button class="btn ${currentRtm === 'dsd' ? 'primary' : 'secondary'} sm" data-act="switch-rtm" data-rtm="dsd" style="min-height:28px;flex:1;font-size:10px;padding:3px 6px">
+        <button class="btn ${currentRtm === 'dsd' ? 'primary' : 'secondary'} sm" data-act="switch-rtm" data-rtm="dsd" style="min-height:44px;min-width:48px;flex:1 1 48px;font-size:10px;padding:3px 6px">
           DSD
         </button>
-        <button class="btn ${currentRtm === 'non_dsd' ? 'primary' : 'secondary'} sm" data-act="switch-rtm" data-rtm="non_dsd" style="min-height:28px;flex:1;font-size:10px;padding:3px 6px">
+        <button class="btn ${currentRtm === 'non_dsd' ? 'primary' : 'secondary'} sm" data-act="switch-rtm" data-rtm="non_dsd" style="min-height:44px;min-width:48px;flex:1 1 48px;font-size:10px;padding:3px 6px">
           Non-DSD
         </button>
-        <button class="btn ${currentRtm === 'distributor' ? 'primary' : 'secondary'} sm" data-act="switch-rtm" data-rtm="distributor" style="min-height:28px;flex:1;font-size:10px;padding:3px 6px">
+        <button class="btn ${currentRtm === 'distributor' ? 'primary' : 'secondary'} sm" data-act="switch-rtm" data-rtm="distributor" style="min-height:44px;min-width:48px;flex:1 1 48px;font-size:10px;padding:3px 6px">
           Distributor
         </button>
-        <button class="btn ${currentRtm === 'direct' ? 'primary' : 'secondary'} sm" data-act="switch-rtm" data-rtm="direct" style="min-height:28px;flex:1;font-size:10px;padding:3px 6px">
+        <button class="btn ${currentRtm === 'direct' ? 'primary' : 'secondary'} sm" data-act="switch-rtm" data-rtm="direct" style="min-height:44px;min-width:48px;flex:1 1 48px;font-size:10px;padding:3px 6px">
           Direct
         </button>
-        <button class="btn ${currentRtm === 'eb2b' ? 'primary' : 'secondary'} sm" data-act="switch-rtm" data-rtm="eb2b" style="min-height:28px;flex:1;font-size:10px;padding:3px 6px">
+        <button class="btn ${currentRtm === 'eb2b' ? 'primary' : 'secondary'} sm" data-act="switch-rtm" data-rtm="eb2b" style="min-height:44px;min-width:48px;flex:1 1 48px;font-size:10px;padding:3px 6px">
           eB2B
         </button>
       </div>

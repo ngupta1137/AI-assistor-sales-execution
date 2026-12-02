@@ -4,6 +4,8 @@
 import { esc, icon, pill, kpiValue, AGENT_LABEL, EVIDENCE } from '../ui.js';
 import { wording } from '../wording.js';
 import { exportAuditCsv } from '../telemetry.js';
+import { getTenantManager } from '../tenant/tenant-config.js';
+import { downloadText } from '../data/pilot-settings.js';
 import { upcomingEvents, localPrice } from '../../data/generate.js';
 
 const GENERIC = [
@@ -54,6 +56,24 @@ export function render(ctx) {
       </div>
       <button class="btn secondary sm" data-act="apply-action-weights" style="min-height:var(--tap);width:100%">${icon('check', 14)} Apply weights &amp; recalibrate ranking</button>
       ${ctx.ui?.weightsToast ? `<div class="notice good" style="margin-top:8px">${icon('check', 14)}<span>${esc(ctx.ui.weightsToast)}</span></div>` : ''}
+      <hr style="margin:12px 0;border:none;border-top:1px solid var(--line-soft)">
+      <h3 class="sub">${esc(t('Vocabulary & Catalog Pack Editor (this browser)'))}</h3>
+      <p class="small muted">${esc(t('Customize {account}, {rep}, {order}, and catalog labels live for this industry, or export the pack JSON.'))}</p>
+      <div class="form-grid" id="pack-editor-vocab">
+        ${[['account', 'Account term'], ['accounts', 'Accounts plural'], ['contact', 'Contact term'], ['rep', 'Field rep term'], ['offering', 'Offering term'], ['offerings', 'Offerings plural']].map(([k, lbl]) => `<label>${esc(lbl)}<input class="input" type="text" data-pack-vocab="${k}" value="${esc(industry.vocab[k] || '')}"></label>`).join('')}
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn primary sm" data-act="pack-save-vocab" id="pack-save-vocab" style="min-height:var(--tap)">${icon('check', 14)} Save vocabulary</button>
+        <button class="btn secondary sm" data-act="pack-export-json" id="pack-export-json" style="min-height:var(--tap)">${icon('note', 14)} Export pack JSON</button>
+        <button class="btn text sm" data-act="pack-reset" id="pack-reset" style="min-height:var(--tap)">Reset defaults</button>
+      </div>
+      <div class="form-grid" id="pack-editor-offering" style="margin-top:10px">
+        <label>Add item name<input class="input" type="text" id="pack-new-name" placeholder="e.g. Starter evaluation kit"></label>
+        <label>Category<input class="input" type="text" id="pack-new-cat" placeholder="Standard"></label>
+        <label>Unit price<input class="input" type="number" min="0" step="0.01" id="pack-new-price" value="25"></label>
+      </div>
+      <button class="btn secondary sm" data-act="pack-add-offering" id="pack-add-offering" style="min-height:var(--tap);width:100%;margin-top:8px">${icon('box', 14)} Add item to pack catalog</button>
+      ${ctx.ui?.packToast ? `<div class="notice good" style="margin-top:8px">${icon('check', 14)}<span>${esc(ctx.ui.packToast)}</span></div>` : ''}
       `;
     })()}
   </details>
@@ -611,6 +631,44 @@ export const actions = {
   'check-pricebook-sync': ({ ctx }) => {
     (ctx.ui ||= {}).pricebookToast = 'ERP Master Price Book PB-2026.4 is up to date. Checksum verified.';
     if (ctx.m?.logAudit) ctx.m.logAudit('ERP Master', 'Verified Price Book PB-2026.4 checksum with central catalog service');
+  },
+  'pack-save-vocab': ({ ctx, app }) => {
+    const inputs = document.querySelectorAll('[data-pack-vocab]');
+    const vocab = {};
+    for (const inp of inputs) {
+      const v = String(inp.value || '').trim();
+      if (v) vocab[inp.dataset.packVocab] = v;
+    }
+    getTenantManager().savePackOverride(ctx.industry.id, { vocab });
+    if (app.cache) app.cache.clear();
+    (ctx.ui ||= {}).packToast = 'Saved vocabulary overrides to this browser.';
+    ctx.m?.logAudit?.('Pack Editor', `Saved vocabulary overrides for ${ctx.industry.id}`);
+  },
+  'pack-add-offering': ({ ctx, app }) => {
+    const name = String(document.getElementById('pack-new-name')?.value || '').trim();
+    const cat = String(document.getElementById('pack-new-cat')?.value || 'Custom').trim();
+    const price = Math.max(0, Number(document.getElementById('pack-new-price')?.value) || 0);
+    if (!name) return;
+    const tm = getTenantManager();
+    const cur = tm.getPackOverride(ctx.industry.id).offerings || [];
+    cur.push({ id: `cust-${Date.now().toString(36)}`, name, category: cat, price, unit: 'unit', status: 'new' });
+    tm.savePackOverride(ctx.industry.id, { offerings: cur });
+    if (app.cache) app.cache.clear();
+    (ctx.ui ||= {}).packToast = `Added "${name}" to ${ctx.industry.name} catalog.`;
+    ctx.m?.logAudit?.('Pack Editor', `Added catalog item "${name}" to ${ctx.industry.id}`);
+  },
+  'pack-export-json': ({ ctx }) => {
+    const p = ctx.industry;
+    const payload = { id: p.id, name: p.name, vocab: p.vocab, segments: p.segments, offerings: p.offerings, kpis: p.kpis, orderRules: p.orderRules };
+    downloadText(`pack-${p.id}-custom.json`, JSON.stringify(payload, null, 2), 'application/json');
+    (ctx.ui ||= {}).packToast = `Downloaded ${p.id} pack configuration JSON.`;
+    return false;
+  },
+  'pack-reset': ({ ctx, app }) => {
+    getTenantManager().clearPackOverride(ctx.industry.id);
+    if (app.cache) app.cache.clear();
+    (ctx.ui ||= {}).packToast = `Reset ${ctx.industry.name} pack overrides to defaults.`;
+    ctx.m?.logAudit?.('Pack Editor', `Reset ${ctx.industry.id} pack overrides`);
   },
   'logout-setup': ({ api }) => { api.navigate('#/setup'); return 'nav'; },
   jump: ({ data }) => { const el = document.getElementById(data.id); if (el) { el.open = true; el.scrollIntoView({ block: 'start' }); } return false; },

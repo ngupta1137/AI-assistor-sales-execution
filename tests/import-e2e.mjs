@@ -70,7 +70,10 @@ try {
   ok(/paid on recent orders in your file/.test(orderText), 'order prices are from the file');
   await page.click('#submit-order');
   await page.waitForSelector('#order-status');
-  ok(/not in your ERP yet/.test(await page.innerText('#order-status')) && !!(await page.$('#order-email')) && !!(await page.$('#order-csv')), 'submitted order says where it goes and offers email and file');
+  ok(/not in your ERP yet/.test(await page.innerText('#order-status')) && !!(await page.$('#order-email')) && !!(await page.$('#order-csv')) && !!(await page.$('#order-copy')), 'submitted order says where it goes and offers email, file and share');
+  await go(`#/wrap/${id}`);
+  await page.waitForSelector('[data-screen="wrap"]');
+  ok(!!(await page.$('#wrap-order-email')) && !!(await page.$('#wrap-order-csv')) && !!(await page.$('#wrap-order-copy')), 'wrap screen also offers direct email, CSV and copy hand-off after send');
   await go(`#/visit/${id}`);
   await page.waitForSelector('[data-screen="visit"]');
   const yes = await page.$('[data-act="task-yes"]');

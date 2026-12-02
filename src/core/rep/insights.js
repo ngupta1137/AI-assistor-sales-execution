@@ -243,11 +243,24 @@ const NEXT_STEP = [
 export function deals(ctx) {
   if (ctx._deals) return ctx._deals;
   const { data, industry } = ctx;
-  // Deal stages are sample data. A customer's own file has no stages, so none are shown.
-  if (data.imported) { ctx._deals = []; return ctx._deals; }
   const R = repOf(industry);
+  const st = repState(ctx);
+  const catalog = data.catalogOfferings || industry.offerings || [];
+  const custom = (st.customDeals || []).map((c) => {
+    const account = data.byId[c.accountId] || data.accounts[0];
+    const offering = catalog.find((o) => o.id === c.offeringId) || { id: c.offeringId || 'custom', name: c.offeringName || 'Custom' };
+    const stage = Math.max(0, Math.min(5, Number(c.stage) || 1));
+    const planned = data.planned.some((p) => p.accountId === account?.id);
+    return {
+      id: c.id, accountId: account.id, account, offering, stage, stageName: R.stages[stage],
+      value: Math.max(0, Number(c.value) || 0), days: 0, stuck: false, task: null, planned,
+      blockerIdx: null, blocker: null, next: c.note || NEXT_STEP[stage], custom: true,
+    };
+  });
+  // Deal stages are sample data. A customer's own file has no stages, so only session-logged opportunities show.
+  if (data.imported) { ctx._deals = custom; return ctx._deals; }
   const offers = (industry.offerings || []).filter((o) => o.status === 'new' || o.status === 'focus');
-  const out = [];
+  const out = [...custom];
   for (const a of data.accounts) {
     const planned = data.planned.find((p) => p.accountId === a.id);
     for (const o of offers) {

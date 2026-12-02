@@ -29,18 +29,25 @@ export default {
   personas: { rep: 'Retail account manager', manager: 'Regional sales manager', admin: 'Retail operations lead' },
   segments: [
     {
-      id: 'chain', name: 'Large format stores', share: 0.4, key: true, visitMinutes: [35, 50],
+      id: 'chain', name: 'Large format stores', share: 0.35, key: true, visitMinutes: [35, 50],
       style: 'Chain store visit: display compliance, promoters and launch execution.',
       annualValue: [120000, 400000], hours: [10 * 60, 22 * 60], orderQty: [3, 12],
       types: [{ type: 'Electronics superstore', words: { en: ['Electronics Superstore', 'Tech Hall'], fr: ['Espace Électronique', 'Maison du Numérique'], pt: ['Mega Eletrônicos', 'Casa da Tecnologia'], es: ['Mega Electrónica', 'Casa de la Tecnología'], de: ['Elektromarkt', 'Technik-Center'], id: ['Mega Elektronik', 'Pusat Elektronik'] } }],
       roles: ['Store manager', 'Department manager', 'In-store promoter'],
     },
     {
-      id: 'mbo', name: 'Multi-brand outlets', share: 0.6, visitMinutes: [20, 30],
+      id: 'mbo', name: 'Multi-brand outlets', share: 0.45, visitMinutes: [20, 30],
       style: 'Multi-brand outlet visit: share of display, demo units and weekly sell-out.',
       annualValue: [25000, 90000], hours: [10 * 60, 21 * 60 + 30], orderQty: [2, 8],
       types: [{ type: 'Multi-brand outlet', naming: 'family', words: { en: ['Electronics', 'Digital', 'Appliances'], fr: ['Électronique', 'Numérique', 'Électroménager'], pt: ['Eletrônicos', 'Eletro'], es: ['Electrónica', 'Electrodomésticos'], de: ['Elektro', 'Technik'], id: ['Elektronik', 'Electronic'] } }],
       roles: ['Store owner', 'Floor manager'],
+    },
+    {
+      id: 'b2b', name: 'Commercial B2B resellers', share: 0.2, visitMinutes: [25, 40],
+      style: 'Commercial IT & office reseller visit: bulk hardware quotes, refresh cycles and demo kits.',
+      annualValue: [45000, 160000], hours: [9 * 60, 18 * 60], orderQty: [3, 15],
+      types: [{ type: 'Commercial IT reseller', words: { en: ['Systems Partner', 'Business Tech'], fr: ['Partenaire IT', 'Revendeur Pro'], pt: ['Parceiro TI', 'Revenda Corporativa'], es: ['Socio TI', 'Distribuidor B2B'], de: ['Systemhaus', 'B2B-Partner'], id: ['Mitra IT', 'Reseller Korporat'] } }],
+      roles: ['Procurement lead', 'Commercial account lead'],
     },
   ],
   offerings: [
