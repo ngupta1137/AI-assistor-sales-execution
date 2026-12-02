@@ -126,7 +126,7 @@ export function renderSyncModal(app, ctx) {
         accountId: accId,
         accountName: accName,
         totalEstimatedValue: ctx && accId ? ctx.m.orderLines(accId).reduce((t, l) => t + (l.total || 0), 0) : 0,
-        submissionMode: app.offline ? 'Offline Outbox (AES-256)' : 'Online REST',
+        submissionMode: app.offline ? 'Offline outbox (simulated)' : 'Online (simulated)',
         gpsCoordinates: { lat: acc?.geo?.lat ?? 41.8781, lng: acc?.geo?.lng ?? -87.6298 },
         auditReceiptHash: 'sha256-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
         orderLinesCount: ctx && accId ? ctx.m.orderLines(accId).length : 0
@@ -346,15 +346,15 @@ export function renderSyncModal(app, ctx) {
         <section class="card" style="margin:0">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
             <b>Offline Durability &amp; Outbox Engine</b>
-            ${app.offline ? pill('Offline: Queued', 'warn') : pill('Encrypted: Synced', 'info')}
+            ${app.offline ? pill('Offline: queued', 'warn') : pill('Online', 'info')}
           </div>
           <p class="small muted" style="margin-bottom:8px">
-            Field-ready offline persistence. Transactions are held in an AES-256 encrypted local cache and automatically reconcile when connectivity returns.
+            Built: the app loads without signal and saves every decision in this browser. Not built yet: a server to sync with, so this outbox is a simulation. Data in the browser is not encrypted.
           </p>
           <div class="facts" style="margin-bottom:10px">
             <div><small>Pending outbox</small><b>${(app.offlineQueue || []).length} transactions</b></div>
-            <div><small>Local storage</small><b>IndexedDB AES-256</b></div>
-            <div><small>Durability</small><b class="good-text">Persisted</b></div>
+            <div><small>Local storage</small><b>This browser, not encrypted</b></div>
+            <div><small>Durability</small><b>Survives reload, same day</b></div>
           </div>
           <button class="btn secondary sm" data-act="toggle-offline" style="min-height:var(--tap);width:100%">
             ${app.offline ? 'Restore network connectivity & flush outbox' : 'Simulate offline field mode'}
@@ -694,7 +694,7 @@ export const syncActions = {
   'toggle-offline': ({ app, ctx }) => {
     app.offline = !app.offline;
     if (app.offline) {
-      if (ctx?.m?.logAudit) ctx.m.logAudit('Offline Engine', 'Entered offline mode. Local AES-256 encrypted cache active.');
+      if (ctx?.m?.logAudit) ctx.m.logAudit('Offline Engine', 'Entered simulated offline mode. Changes queue in this browser session.');
     } else {
       const count = (app.offlineQueue ||= []).length;
       app.offlineQueue = [];

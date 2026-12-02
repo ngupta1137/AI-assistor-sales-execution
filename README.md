@@ -64,6 +64,16 @@ npm test
 
 This builds, then runs the static checks and the browser checks. The browser checks need Chromium for Playwright. On a new machine, run `npx playwright install chromium` once.
 
+## Your data (pilot import)
+
+Load a customer's own export instead of sample data: open the app as `persona=admin`, go to **Admin > Your data**, download the two templates or use your own ERP export, pick the two files, check, then **Use this data**. Files are read in the browser and kept in its local storage; nothing is uploaded.
+
+- Customers file needs `customer_id` and `name`; helpful: segment, lat, lng, opens, closes, contact_name, phone, last_visit.
+- Orders file needs `customer_id`, `date`, `value` (one row per line); helpful: order_id, product, quantity. Twelve months or more works best.
+- Fictional demo files in ERP style: `node scripts/make-sample-import.mjs` writes `samples/fictional-building-us-*.csv` (use with `industry=building&country=US`).
+- Works offline once loaded: the service worker caches the app (network first, per-build cache) and decisions are saved in the browser for the day.
+- Tests: `node tests/import-unit.mjs` and `node tests/import-e2e.mjs`.
+
 ## URL patterns
 
 | URL | Opens |

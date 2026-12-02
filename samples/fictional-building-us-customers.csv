@@ -1,0 +1,151 @@
+CustomerNo,CustomerName,Channel,Street,City,Latitude,Longitude,OpenTime,CloseTime,Buyer,Phone
+CU10001,Granite Developments 1,Channel C,7013 W Belmont St,Chicago,41.77921,-87.58049,08:00,16:30,Riley Chen,+1 312 555 0462
+CU10002,Northgate Decor Centre 2,Channel A,153 W Madison St,Chicago,41.99985,-87.73723,07:00,17:30,Casey Patel,+1 312 555 0851
+CU10003,Summit Paint & Supply 3,Channel A,6274 W Archer St,Chicago,41.76339,-87.71818,07:00,17:30,Riley Chen,+1 312 555 0974
+CU10004,Prairie Renovations 4,Channel B,4192 W Lake St,Chicago,,,08:00,16:30,Morgan Diaz,+1 312 555 0587
+CU10005,Lakeside Decor Centre 5,Channel A,6508 W Lake St,Chicago,41.89730,-87.66263,07:00,17:30,Taylor Brooks,+1 312 555 0156
+CU10006,Midway Hardware 6,Channel A,3860 W Madison St,Chicago,41.73033,-87.76353,07:00,17:30,Avery Kim,+1 312 555 0850
+CU10007,Elmhurst Paint & Supply 7,Channel A,6297 W Irving Park St,Chicago,41.93770,-87.74936,07:00,17:30,Casey Patel,+1 312 555 0548
+CU10008,Canal Street Decor Centre 8,Channel A,7315 W Madison St,Chicago,41.86389,-87.79662,07:00,17:30,Riley Chen,+1 312 555 0769
+CU10009,Prairie Facilities 9,Channel C,879 W Belmont St,Chicago,41.79574,-87.57168,08:00,16:30,Taylor Brooks,+1 312 555 0263
+CU10010,Riverbend Renovations 10,Channel B,2503 W Madison St,Chicago,41.97721,-87.63597,08:00,16:30,Riley Chen,+1 312 555 0798
+CU10011,Cedar Paint & Supply 11,Channel A,1246 W Archer St,Chicago,41.88783,-87.68410,07:00,17:30,Alex Moreno,+1 312 555 0855
+CU10012,Elmhurst Facilities 12,Channel C,3904 W Irving Park St,Chicago,41.78194,-87.54930,08:00,16:30,Alex Moreno,+1 312 555 0486
+CU10013,Cedar Hardware 13,Channel A,2479 W Madison St,Chicago,41.78081,-87.87938,07:00,17:30,Riley Chen,+1 312 555 0822
+CU10014,Elmhurst Hardware 14,Channel A,8969 W Cermak St,Chicago,41.76444,-87.81847,07:00,17:30,Alex Moreno,+1 312 555 0638
+CU10015,Midway Hardware 15,Channel A,2153 W Cermak St,Chicago,41.74816,-87.81829,07:00,17:30,Jamie Novak,+1 312 555 0295
+CU10016,Summit Hardware 16,Channel A,6334 W Lake St,Chicago,41.86479,-87.55178,07:00,17:30,Drew Walsh,+1 312 555 0186
+CU10017,Granite Renovations 17,Channel B,1138 W Belmont St,Chicago,41.91641,-87.61900,08:00,16:30,Avery Kim,+1 312 555 0725
+CU10018,Riverbend Facilities 18,Channel C,8173 W Lake St,Chicago,42.00930,-87.87015,08:00,16:30,Drew Walsh,+1 312 555 0575
+CU10019,Bluebird Hardware 19,Channel A,6804 W Belmont St,Chicago,41.85494,-87.86269,07:00,17:30,Drew Walsh,+1 312 555 0797
+CU10020,Harbor Developments 20,Channel C,8781 W Irving Park St,Chicago,41.70960,-87.70551,08:00,16:30,Sam Okafor,+1 312 555 0125
+CU10021,Summit Renovations 21,Channel B,6368 W Madison St,Chicago,41.86628,-87.74276,08:00,16:30,Taylor Brooks,+1 312 555 0177
+CU10022,Cedar Hardware 22,Channel A,7020 W Madison St,Chicago,42.01010,-87.61895,07:00,17:30,Drew Walsh,+1 312 555 0165
+CU10023,Summit Facilities 23,Channel C,3694 W Archer St,Chicago,41.88270,-87.78620,08:00,16:30,Alex Moreno,+1 312 555 0467
+CU10024,Northgate Developments 24,Channel C,5775 W Archer St,Chicago,,,08:00,16:30,Avery Kim,+1 312 555 0301
+CU10025,Westfield Decor Centre 25,Channel A,2746 W Lake St,Chicago,42.02250,-87.63120,07:00,17:30,Morgan Diaz,+1 312 555 0584
+CU10026,Cedar Renovations 26,Channel B,4940 W Irving Park St,Chicago,41.92721,-87.85118,08:00,16:30,Morgan Diaz,+1 312 555 0150
+CU10027,Bluebird Painting Co 27,Channel B,8901 W Archer St,Chicago,41.77337,-87.73148,08:00,16:30,Morgan Diaz,+1 312 555 0601
+CU10028,Midway Facilities 28,Channel C,9476 W Lake St,Chicago,41.95082,-87.84703,08:00,16:30,Casey Patel,+1 312 555 0438
+CU10029,Northgate Facilities 29,Channel C,5797 W Lake St,Chicago,41.83396,-87.77248,08:00,16:30,Casey Patel,+1 312 555 0138
+CU10030,Canal Street Facilities 30,Channel C,4538 W Irving Park St,Chicago,41.80255,-87.74088,08:00,16:30,Avery Kim,+1 312 555 0458
+CU10031,Harbor Decor Centre 31,Channel A,9325 W Cermak St,Chicago,42.04851,-87.69091,07:00,17:30,Casey Patel,+1 312 555 0912
+CU10032,Westfield Paint & Supply 32,Channel A,5766 W Irving Park St,Chicago,41.93928,-87.66631,07:00,17:30,Drew Walsh,+1 312 555 0505
+CU10033,Northgate Painting Co 33,Channel B,3968 W Belmont St,Chicago,41.84474,-87.70121,08:00,16:30,Taylor Brooks,+1 312 555 0196
+CU10034,Canal Street Painting Co 34,Channel B,1707 W Lake St,Chicago,41.76248,-87.77850,08:00,16:30,Sam Okafor,+1 312 555 0414
+CU10035,Elmhurst Hardware 35,Channel A,2544 W Cermak St,Chicago,41.83733,-87.60904,07:00,17:30,Morgan Diaz,+1 312 555 0639
+CU10036,Oak Park Facilities 36,Channel C,1934 W Archer St,Chicago,41.82438,-87.83293,08:00,16:30,Jordan Lee,+1 312 555 0545
+CU10037,Harbor Renovations 37,Channel B,6051 W Cermak St,Chicago,41.77734,-87.53861,08:00,16:30,Casey Patel,+1 312 555 0884
+CU10038,Union Decor Centre 38,Channel A,8306 W Belmont St,Chicago,41.76534,-87.57075,07:00,17:30,Riley Chen,+1 312 555 0176
+CU10039,Summit Facilities 39,Channel C,1111 W Belmont St,Chicago,41.87587,-87.59408,08:00,16:30,Jordan Lee,+1 312 555 0774
+CU10040,Prairie Decor Centre 40,Channel A,8850 W Archer St,Chicago,41.85311,-87.75403,07:00,17:30,Jordan Lee,+1 312 555 0509
+CU10041,Oak Park Hardware 41,Channel A,8600 W Cermak St,Chicago,41.72921,-87.74717,07:00,17:30,Jamie Novak,+1 312 555 0379
+CU10042,Lakeside Hardware 42,Channel A,354 W Lake St,Chicago,42.05051,-87.63079,07:00,17:30,Casey Patel,+1 312 555 0694
+CU10043,Westfield Painting Co 43,Channel B,7493 W Cermak St,Chicago,41.80137,-87.85824,08:00,16:30,Drew Walsh,+1 312 555 0836
+CU10044,Cedar Facilities 44,Channel C,2853 W Irving Park St,Chicago,41.82464,-87.85393,08:00,16:30,Jamie Novak,+1 312 555 0564
+CU10045,Summit Paint & Supply 45,Channel A,748 W Cermak St,Chicago,41.86371,-87.58626,07:00,17:30,Avery Kim,+1 312 555 0729
+CU10046,Riverbend Renovations 46,Channel B,564 W Irving Park St,Chicago,41.81372,-87.65746,08:00,16:30,Drew Walsh,+1 312 555 0448
+CU10047,Lakeside Paint & Supply 47,Channel A,2076 W Archer St,Chicago,42.05158,-87.79157,07:00,17:30,Morgan Diaz,+1 312 555 0915
+CU10048,Elmhurst Developments 48,Channel C,2662 W Madison St,Chicago,41.76674,-87.82666,08:00,16:30,Jordan Lee,+1 312 555 0189
+CU10049,Granite Decor Centre 49,Channel A,596 W Irving Park St,Chicago,,,07:00,17:30,Jordan Lee,+1 312 555 0165
+CU10050,Harbor Hardware 50,Channel A,2029 W Madison St,Chicago,41.73510,-87.82828,07:00,17:30,Sam Okafor,+1 312 555 0815
+CU10051,Westfield Renovations 51,Channel B,7880 W Irving Park St,Chicago,41.88506,-87.61996,08:00,16:30,Casey Patel,+1 312 555 0102
+CU10052,Bluebird Painting Co 52,Channel B,4934 W Archer St,Chicago,41.84949,-87.84215,08:00,16:30,Taylor Brooks,+1 312 555 0632
+CU10053,Canal Street Renovations 53,Channel B,2933 W Belmont St,Chicago,41.77449,-87.55757,08:00,16:30,Casey Patel,+1 312 555 0699
+CU10054,Union Painting Co 54,Channel B,5679 W Cermak St,Chicago,41.76426,-87.54605,08:00,16:30,Taylor Brooks,+1 312 555 0301
+CU10055,Cedar Painting Co 55,Channel B,5160 W Irving Park St,Chicago,42.01342,-87.69388,08:00,16:30,Riley Chen,+1 312 555 0688
+CU10056,Granite Developments 56,Channel C,735 W Irving Park St,Chicago,41.77889,-87.75070,08:00,16:30,Jamie Novak,+1 312 555 0761
+CU10057,Riverbend Renovations 57,Channel B,1108 W Irving Park St,Chicago,41.98682,-87.85856,08:00,16:30,Drew Walsh,+1 312 555 0214
+CU10058,Midway Decor Centre 58,Channel A,1723 W Belmont St,Chicago,41.92108,-87.86470,07:00,17:30,Drew Walsh,+1 312 555 0685
+CU10059,Union Facilities 59,Channel C,3154 W Cermak St,Chicago,41.88015,-87.69211,08:00,16:30,Casey Patel,+1 312 555 0540
+CU10060,Canal Street Facilities 60,Channel C,418 W Cermak St,Chicago,41.83498,-87.73944,08:00,16:30,Jamie Novak,+1 312 555 0757
+CU10061,Harbor Painting Co 61,Channel B,8696 W Madison St,Chicago,41.79151,-87.59082,08:00,16:30,Drew Walsh,+1 312 555 0463
+CU10062,Midway Hardware 62,Channel A,1572 W Belmont St,Chicago,41.92612,-87.75701,07:00,17:30,Taylor Brooks,+1 312 555 0144
+CU10063,Riverbend Paint & Supply 63,Channel A,7778 W Belmont St,Chicago,41.80219,-87.71056,07:00,17:30,Sam Okafor,+1 312 555 0113
+CU10064,Summit Renovations 64,Channel B,4027 W Archer St,Chicago,41.94480,-87.73942,08:00,16:30,Avery Kim,+1 312 555 0208
+CU10065,Westfield Paint & Supply 65,Channel A,9617 W Cermak St,Chicago,41.88858,-87.53640,07:00,17:30,Riley Chen,+1 312 555 0544
+CU10066,Oak Park Decor Centre 66,Channel A,3684 W Belmont St,Chicago,,,07:00,17:30,Alex Moreno,+1 312 555 0395
+CU10067,Lakeside Decor Centre 67,Channel A,3498 W Belmont St,Chicago,41.90423,-87.78841,07:00,17:30,Morgan Diaz,+1 312 555 0859
+CU10068,Harbor Facilities 68,Channel C,5313 W Belmont St,Chicago,41.70014,-87.71383,08:00,16:30,Alex Moreno,+1 312 555 0425
+CU10069,Cedar Renovations 69,Channel B,4662 W Lake St,Chicago,41.82625,-87.64876,08:00,16:30,Sam Okafor,+1 312 555 0446
+CU10070,Canal Street Developments 70,Channel C,940 W Madison St,Chicago,42.02978,-87.84572,08:00,16:30,Taylor Brooks,+1 312 555 0698
+CU10071,Elmhurst Developments 71,Channel C,8776 W Irving Park St,Chicago,42.01898,-87.58028,08:00,16:30,Jordan Lee,+1 312 555 0708
+CU10072,Harbor Renovations 72,Channel B,1095 W Archer St,Chicago,41.72784,-87.87854,08:00,16:30,Sam Okafor,+1 312 555 0742
+CU10073,Prairie Decor Centre 73,Channel A,539 W Irving Park St,Chicago,41.86956,-87.59377,07:00,17:30,Drew Walsh,+1 312 555 0155
+CU10074,Riverbend Developments 74,Channel C,3126 W Madison St,Chicago,42.02303,-87.57839,08:00,16:30,Avery Kim,+1 312 555 0463
+CU10075,Riverbend Developments 75,Channel C,4581 W Irving Park St,Chicago,41.74538,-87.62030,08:00,16:30,Jamie Novak,+1 312 555 0720
+CU10076,Riverbend Decor Centre 76,Channel A,1475 W Belmont St,Chicago,41.87807,-87.53597,07:00,17:30,Avery Kim,+1 312 555 0956
+CU10077,Elmhurst Developments 77,Channel C,9215 W Cermak St,Chicago,41.97420,-87.78546,08:00,16:30,Drew Walsh,+1 312 555 0530
+CU10078,Bluebird Facilities 78,Channel C,7967 W Cermak St,Chicago,42.05381,-87.71350,08:00,16:30,Jamie Novak,+1 312 555 0107
+CU10079,Canal Street Developments 79,Channel C,7630 W Belmont St,Chicago,41.79413,-87.64165,08:00,16:30,Avery Kim,+1 312 555 0677
+CU10080,Elmhurst Hardware 80,Channel A,4611 W Irving Park St,Chicago,41.92296,-87.83338,07:00,17:30,Avery Kim,+1 312 555 0409
+CU10081,Oak Park Hardware 81,Channel A,296 W Cermak St,Chicago,41.86759,-87.60791,07:00,17:30,Taylor Brooks,+1 312 555 0145
+CU10082,Northgate Renovations 82,Channel B,4794 W Archer St,Chicago,,,08:00,16:30,Drew Walsh,+1 312 555 0767
+CU10083,Midway Developments 83,Channel C,5855 W Cermak St,Chicago,41.72166,-87.70798,08:00,16:30,Jordan Lee,+1 312 555 0452
+CU10084,Midway Renovations 84,Channel B,6100 W Lake St,Chicago,41.75725,-87.87843,08:00,16:30,Avery Kim,+1 312 555 0438
+CU10085,Cedar Hardware 85,Channel A,9330 W Irving Park St,Chicago,42.05874,-87.70071,07:00,17:30,Taylor Brooks,+1 312 555 0212
+CU10086,Westfield Developments 86,Channel C,2648 W Archer St,Chicago,41.73651,-87.78319,08:00,16:30,Taylor Brooks,+1 312 555 0797
+CU10087,Oak Park Painting Co 87,Channel B,5731 W Madison St,Chicago,41.74406,-87.87056,08:00,16:30,Jamie Novak,+1 312 555 0375
+CU10088,Midway Hardware 88,Channel A,8417 W Cermak St,Chicago,41.89206,-87.64460,07:00,17:30,Jamie Novak,+1 312 555 0830
+CU10089,Midway Facilities 89,Channel C,2351 W Irving Park St,Chicago,41.70364,-87.83382,08:00,16:30,Jamie Novak,+1 312 555 0963
+CU10090,Oak Park Decor Centre 90,Channel A,2822 W Lake St,Chicago,41.88063,-87.54997,07:00,17:30,Taylor Brooks,+1 312 555 0823
+CU10091,Union Developments 91,Channel C,6600 W Archer St,Chicago,42.00831,-87.85825,08:00,16:30,Jordan Lee,+1 312 555 0667
+CU10092,Riverbend Painting Co 92,Channel B,3438 W Lake St,Chicago,41.73137,-87.75983,08:00,16:30,Sam Okafor,+1 312 555 0914
+CU10093,Oak Park Renovations 93,Channel B,5399 W Irving Park St,Chicago,,,08:00,16:30,Casey Patel,+1 312 555 0511
+CU10094,Canal Street Decor Centre 94,Channel A,7843 W Irving Park St,Chicago,41.83728,-87.70738,07:00,17:30,Avery Kim,+1 312 555 0689
+CU10095,Lakeside Developments 95,Channel C,8315 W Madison St,Chicago,42.04978,-87.66873,08:00,16:30,Alex Moreno,+1 312 555 0585
+CU10096,Union Decor Centre 96,Channel A,3648 W Cermak St,Chicago,41.98917,-87.59248,07:00,17:30,Taylor Brooks,+1 312 555 0411
+CU10097,Union Painting Co 97,Channel B,8822 W Cermak St,Chicago,41.81697,-87.86869,08:00,16:30,Alex Moreno,+1 312 555 0553
+CU10098,Midway Developments 98,Channel C,6420 W Irving Park St,Chicago,41.98609,-87.59394,08:00,16:30,Taylor Brooks,+1 312 555 0180
+CU10099,Prairie Facilities 99,Channel C,3104 W Lake St,Chicago,42.02026,-87.79095,08:00,16:30,Sam Okafor,+1 312 555 0751
+CU10100,Summit Developments 100,Channel C,6615 W Lake St,Chicago,41.97076,-87.72455,08:00,16:30,Casey Patel,+1 312 555 0252
+CU10101,Summit Facilities 101,Channel C,7691 W Irving Park St,Chicago,41.71381,-87.68988,08:00,16:30,Riley Chen,+1 312 555 0320
+CU10102,Westfield Facilities 102,Channel C,1177 W Lake St,Chicago,41.78172,-87.56644,08:00,16:30,Taylor Brooks,+1 312 555 0288
+CU10103,Summit Paint & Supply 103,Channel A,4532 W Lake St,Chicago,41.71440,-87.85056,07:00,17:30,Alex Moreno,+1 312 555 0136
+CU10104,Summit Decor Centre 104,Channel A,8472 W Lake St,Chicago,41.97617,-87.73042,07:00,17:30,Sam Okafor,+1 312 555 0493
+CU10105,Oak Park Hardware 105,Channel A,5281 W Madison St,Chicago,41.88629,-87.55240,07:00,17:30,Sam Okafor,+1 312 555 0477
+CU10106,Cedar Decor Centre 106,Channel A,5592 W Belmont St,Chicago,41.86457,-87.78368,07:00,17:30,Jamie Novak,+1 312 555 0930
+CU10107,Prairie Painting Co 107,Channel B,9749 W Lake St,Chicago,41.73535,-87.53711,08:00,16:30,Jordan Lee,+1 312 555 0993
+CU10108,Harbor Developments 108,Channel C,3588 W Lake St,Chicago,42.01557,-87.75382,08:00,16:30,Morgan Diaz,+1 312 555 0540
+CU10109,Elmhurst Facilities 109,Channel C,4415 W Madison St,Chicago,41.91475,-87.53982,08:00,16:30,Drew Walsh,+1 312 555 0462
+CU10110,Riverbend Painting Co 110,Channel B,3588 W Irving Park St,Chicago,41.84308,-87.75975,08:00,16:30,Taylor Brooks,+1 312 555 0653
+CU10111,Summit Painting Co 111,Channel B,8387 W Belmont St,Chicago,41.97481,-87.78486,08:00,16:30,Jamie Novak,+1 312 555 0886
+CU10112,Cedar Renovations 112,Channel B,2708 W Belmont St,Chicago,41.76116,-87.77322,08:00,16:30,Sam Okafor,+1 312 555 0442
+CU10113,Oak Park Paint & Supply 113,Channel A,5156 W Madison St,Chicago,41.83736,-87.84035,07:00,17:30,Drew Walsh,+1 312 555 0605
+CU10114,Westfield Renovations 114,Channel B,8076 W Madison St,Chicago,42.04990,-87.69791,08:00,16:30,Drew Walsh,+1 312 555 0483
+CU10115,Union Paint & Supply 115,Channel A,8545 W Archer St,Chicago,42.04531,-87.69406,07:00,17:30,Sam Okafor,+1 312 555 0404
+CU10116,Northgate Painting Co 116,Channel B,2834 W Madison St,Chicago,41.82471,-87.66240,08:00,16:30,Drew Walsh,+1 312 555 0407
+CU10117,Riverbend Decor Centre 117,Channel A,9318 W Belmont St,Chicago,41.79547,-87.72530,07:00,17:30,Morgan Diaz,+1 312 555 0601
+CU10118,Prairie Hardware 118,Channel A,7498 W Archer St,Chicago,42.05858,-87.57200,07:00,17:30,Jamie Novak,+1 312 555 0608
+CU10119,Canal Street Developments 119,Channel C,1093 W Madison St,Chicago,41.93876,-87.58297,08:00,16:30,Alex Moreno,+1 312 555 0701
+CU10120,Riverbend Hardware 120,Channel A,7215 W Lake St,Chicago,41.92781,-87.78115,07:00,17:30,Jordan Lee,+1 312 555 0901
+CU10121,Midway Decor Centre 121,Channel A,5547 W Belmont St,Chicago,41.94911,-87.72500,07:00,17:30,Drew Walsh,+1 312 555 0662
+CU10122,Riverbend Renovations 122,Channel B,7755 W Archer St,Chicago,42.05571,-87.57096,08:00,16:30,Jamie Novak,+1 312 555 0741
+CU10123,Union Paint & Supply 123,Channel A,8455 W Belmont St,Chicago,42.02482,-87.72304,07:00,17:30,Jordan Lee,+1 312 555 0432
+CU10124,Granite Paint & Supply 124,Channel A,6357 W Belmont St,Chicago,41.92106,-87.73170,07:00,17:30,Drew Walsh,+1 312 555 0166
+CU10125,Harbor Developments 125,Channel C,8748 W Irving Park St,Chicago,41.82618,-87.87139,08:00,16:30,Drew Walsh,+1 312 555 0610
+CU10126,Canal Street Renovations 126,Channel B,710 W Archer St,Chicago,41.91927,-87.85084,08:00,16:30,Casey Patel,+1 312 555 0569
+CU10127,Canal Street Hardware 127,Channel A,9284 W Irving Park St,Chicago,41.85159,-87.86335,07:00,17:30,Jordan Lee,+1 312 555 0167
+CU10128,Union Renovations 128,Channel B,2835 W Madison St,Chicago,,,08:00,16:30,Casey Patel,+1 312 555 0777
+CU10129,Midway Painting Co 129,Channel B,3100 W Irving Park St,Chicago,41.91288,-87.55727,08:00,16:30,Sam Okafor,+1 312 555 0123
+CU10130,Northgate Decor Centre 130,Channel A,5863 W Cermak St,Chicago,41.96491,-87.77569,07:00,17:30,Jamie Novak,+1 312 555 0131
+CU10131,Union Developments 131,Channel C,3158 W Madison St,Chicago,41.83912,-87.76963,08:00,16:30,Casey Patel,+1 312 555 0284
+CU10132,Oak Park Hardware 132,Channel A,9196 W Lake St,Chicago,,,07:00,17:30,Casey Patel,+1 312 555 0933
+CU10133,Union Painting Co 133,Channel B,5716 W Irving Park St,Chicago,42.05520,-87.68367,08:00,16:30,Alex Moreno,+1 312 555 0515
+CU10134,Riverbend Renovations 134,Channel B,8492 W Irving Park St,Chicago,41.86573,-87.54608,08:00,16:30,Taylor Brooks,+1 312 555 0615
+CU10135,Riverbend Decor Centre 135,Channel A,3145 W Irving Park St,Chicago,42.02948,-87.81900,07:00,17:30,Riley Chen,+1 312 555 0591
+CU10136,Union Developments 136,Channel C,3598 W Belmont St,Chicago,41.91721,-87.56461,08:00,16:30,Casey Patel,+1 312 555 0442
+CU10137,Lakeside Facilities 137,Channel C,3958 W Belmont St,Chicago,41.99070,-87.73188,08:00,16:30,Riley Chen,+1 312 555 0180
+CU10138,Northgate Hardware 138,Channel A,7878 W Belmont St,Chicago,41.95455,-87.60288,07:00,17:30,Avery Kim,+1 312 555 0881
+CU10139,Bluebird Decor Centre 139,Channel A,2967 W Archer St,Chicago,41.87169,-87.54615,07:00,17:30,Sam Okafor,+1 312 555 0143
+CU10140,Canal Street Decor Centre 140,Channel A,7043 W Cermak St,Chicago,41.96383,-87.67056,07:00,17:30,Morgan Diaz,+1 312 555 0129
+CU10141,Midway Facilities 141,Channel C,3164 W Archer St,Chicago,41.72917,-87.55561,08:00,16:30,Riley Chen,+1 312 555 0490
+CU10142,Riverbend Decor Centre 142,Channel A,1323 W Archer St,Chicago,41.97908,-87.55513,07:00,17:30,Morgan Diaz,+1 312 555 0646
+CU10143,Canal Street Paint & Supply 143,Channel A,4500 W Belmont St,Chicago,41.94069,-87.73973,07:00,17:30,Alex Moreno,+1 312 555 0777
+CU10144,Oak Park Decor Centre 144,Channel A,694 W Archer St,Chicago,42.02574,-87.72126,07:00,17:30,Taylor Brooks,+1 312 555 0413
+CU10145,Union Developments 145,Channel C,2468 W Archer St,Chicago,,,08:00,16:30,Riley Chen,+1 312 555 0508
+CU10146,Summit Developments 146,Channel C,3953 W Cermak St,Chicago,42.03652,-87.81156,08:00,16:30,Riley Chen,+1 312 555 0125
+CU10147,Union Developments 147,Channel C,6565 W Irving Park St,Chicago,41.91155,-87.54726,08:00,16:30,Sam Okafor,+1 312 555 0439
+CU10148,Westfield Painting Co 148,Channel B,1766 W Belmont St,Chicago,42.02354,-87.64302,08:00,16:30,Alex Moreno,+1 312 555 0341
+CU10149,Elmhurst Decor Centre 149,Channel A,4115 W Belmont St,Chicago,41.85910,-87.65095,07:00,17:30,Casey Patel,+1 312 555 0288
+CU10150,Westfield Painting Co 150,Channel B,5304 W Irving Park St,Chicago,41.75302,-87.69565,08:00,16:30,Morgan Diaz,+1 312 555 0102

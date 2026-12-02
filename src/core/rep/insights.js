@@ -71,8 +71,10 @@ export function agreedValue(ctx) {
 
 /** When the main contact is in. Sample data, seeded per account so it never changes between runs. */
 export function contactWindow(ctx, a) {
-  const rng = createRng(`win|${ctx.data.seedKey}|${a.id}`);
   const c = primary(a);
+  // On a customer's own data we only know opening hours, so we never invent when a person leaves.
+  if (a.fromImport) return { contact: c, first: firstName(c.name), start: a.hours[0], end: a.hours[1], early: false, known: false };
+  const rng = createRng(`win|${ctx.data.seedKey}|${a.id}`);
   const open = Math.max(a.hours[0], 7 * 60);
   const start = open + rng.int(0, 4) * 15;
   const end = Math.min(a.hours[1], start + rng.int(8, 20) * 15);
@@ -156,7 +158,7 @@ export function headsUps(ctx, stops) {
   const items = L.groups.reduce((n, g) => n + g.items.length, 0);
   if (items) out.push({ icon: 'brief', tone: '', text: t('{verb}: {n} things for {k} stops before you leave.', { verb: t(repOf(ctx.industry).bring), n: items, k: L.groups.filter((g) => g.accountId).length }), href: '#/load' });
   const due = stops.filter((s) => s.account.lastVisitDays > 28);
-  if (due.length) out.push({ icon: 'clock', tone: '', text: t('Your last {visit} to {account} was {n} days ago.', { account: due[0].account.name, n: due[0].account.lastVisitDays }) });
+  if (due.length) out.push({ icon: 'clock', tone: '', text: due[0].account.fromImport ? t('Nothing on file from {account} for {n} days: no {order} and no {visit}.', { account: due[0].account.name, n: due[0].account.lastVisitDays }) : t('Your last {visit} to {account} was {n} days ago.', { account: due[0].account.name, n: due[0].account.lastVisitDays }) });
   return out;
 }
 

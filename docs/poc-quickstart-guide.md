@@ -17,6 +17,10 @@ The AI Assistor platform is designed for enterprise field sales execution. For c
 
 ## 2. Ingesting Real Customer Data
 
+**Fastest path (no code): Admin > Your data.** Open the app with `persona=admin`, choose two CSV exports (customers and orders), check them and select "Use this data". The validation report lists anything to fix. Files stay in the browser. See the README section "Your data (pilot import)". The JSON route below is the older developer path.
+
+### Developer path (JSON)
+
 To test the application with real customer accounts, territories, and product catalogs, use the built-in ingestion CLI:
 
 ### Step 2.1: Prepare the JSON Dataset
