@@ -87,7 +87,7 @@ The pilot operates under strict compliance constraints:
 - **Zero Hallucination Tolerance:** Recommendations cite deterministic governance rules with verified refusal triggers.
 - **Representative Authority:** Field representatives retain final supervisory authority to approve, adjust, or override any action.
 - **Works Council Privacy:** Aggregates individual representative telemetry to protect employee rights under European and local labor frameworks.
-- **Local Data Isolation:** Operates with zero remote exfiltration during evaluation; customer data remains within local browser encrypted storage.
+- **Local Data Isolation:** Operates with zero remote exfiltration during evaluation; customer data stays in the evaluator’s browser and is not sent anywhere.
 
 ---
 

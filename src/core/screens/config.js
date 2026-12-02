@@ -244,9 +244,9 @@ export function render(ctx) {
     </div>
     <h3>Security and governance</h3>
     <ul class="bullets">
-      <li><b>Identity:</b> Microsoft Entra ID and Okta SAML 2.0 SSO with commercial role synchronization.</li>
-      <li><b>Security:</b> AES-256 storage encryption at rest, TLS 1.3 enforced in transit.</li>
-      <li><b>Compliance:</b> SOC 2 Type II certified, GDPR and HIPAA compliant field storage.</li>
+      <li><b>Identity (planned):</b> single sign-on through the customer's identity provider, with roles synchronised. Not built in the prototype.</li>
+      <li><b>Security (planned):</b> encryption at rest and in transit for the production service. The prototype keeps data in the browser and does not encrypt it.</li>
+      <li><b>Compliance (planned):</b> SOC 2 Type I readiness before the first annual contract. No certification today.</li>
     </ul>
     <div class="btn-row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
       <button class="btn primary sm" data-act="open-sync-modal" style="min-height:var(--tap);flex:1">

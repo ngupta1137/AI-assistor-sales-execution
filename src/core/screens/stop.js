@@ -56,7 +56,7 @@ export function render(ctx, [accountId]) {
   <section class="card contact-card" id="contact">
     <span class="avatar lg" aria-hidden="true">${esc(initials(c.name))}</span>
     <div><b>${esc(c.name)} · ${esc(t(c.role))}</b>
-      <p>${esc(t('Usually in from {start} to {end}.', { start: fmt.time(w.start), end: fmt.time(w.end) }))}</p>
+      <p>${esc(w.known === false ? t('Open from {start} to {end}.', { start: fmt.time(w.start), end: fmt.time(w.end) }) : t('Usually in from {start} to {end}.', { start: fmt.time(w.start), end: fmt.time(w.end) }))}</p>
       ${other ? `<p class="muted">${esc(other)}.</p>` : ''}</div>
   </section>
 
@@ -66,7 +66,7 @@ export function render(ctx, [accountId]) {
     <div><b class="tnum">${lastDays === 0 ? esc(t('Today')) : esc(fmt.dateShort(lastDate))}</b><small>${esc(t('your last {visit}'))}</small></div>
   </div>
 
-  ${pains.length ? `<section class="card" id="bugging"><h2>${esc(t("What's bugging {name}", { name: firstName(c.name) }))}</h2><ul class="dot-list">${pains.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></section>` : ''}
+  ${pains.length ? `<section class="card" id="bugging"><h2>${esc(a.fromImport ? t('Worth asking {name} about', { name: firstName(c.name) }) : t("What's bugging {name}", { name: firstName(c.name) }))}</h2>${a.fromImport ? `<p class="small muted">${esc(t('Ideas from the playbook for this kind of {account}, not facts from your data.'))}</p>` : ''}<ul class="dot-list">${pains.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></section>` : ''}
   ${stepper}
 
   ${top.length ? `<section class="card" id="do-today"><h2>${esc(t('What to do'))}</h2>

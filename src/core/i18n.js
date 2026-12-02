@@ -209,13 +209,13 @@ const DICT = {
   'Enterprise Integration': {
     es: 'Integración Empresarial', fr: 'Intégration Entreprise', de: 'Unternehmensintegration', pt: 'Integração Empresarial', ar: 'التكامل المؤسسي', hi: 'उद्यम एकीकरण',
   },
-  'Offline mode active. Local AES-256 encrypted storage.': {
-    es: 'Modo sin conexión activo. Almacenamiento local cifrado AES-256.',
-    fr: 'Mode hors ligne actif. Stockage local chiffré AES-256.',
-    de: 'Offline-Modus aktiv. Lokaler AES-256-verschlüsselter Speicher.',
-    pt: 'Modo offline ativo. Armazenamento local criptografado AES-256.',
-    ar: 'وضع عدم الاتصال نشط. تخزين محلي مشفر بمعيار AES-256.',
-    hi: 'ऑफ़लाइन मोड सक्रिय। स्थानीय AES-256 एन्क्रिप्टेड स्टोरेज।',
+  'Offline mode (simulated). Changes wait in this browser until you go online.': {
+    es: 'Modo sin conexión (simulado). Los cambios esperan en este navegador hasta que vuelva a conectarse.',
+    fr: 'Mode hors ligne (simulé). Les modifications attendent dans ce navigateur jusqu’au retour en ligne.',
+    de: 'Offline-Modus (simuliert). Änderungen warten in diesem Browser, bis Sie wieder online sind.',
+    pt: 'Modo offline (simulado). As alterações aguardam neste navegador até você voltar a ficar online.',
+    ar: 'وضع عدم الاتصال (محاكاة). تنتظر التغييرات في هذا المتصفح حتى تعود للاتصال.',
+    hi: 'ऑफ़लाइन मोड (सिम्युलेटेड)। ऑनलाइन होने तक बदलाव इसी ब्राउज़र में रहते हैं।',
   },
   'Go online': {
     es: 'Conectar', fr: 'Se connecter', de: 'Online gehen', pt: 'Ficar online', ar: 'الاتصال بالإنترنت', hi: 'ऑनलाइन जाएँ',

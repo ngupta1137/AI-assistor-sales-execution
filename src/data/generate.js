@@ -4,6 +4,7 @@
 
 import { createRng } from '../core/rng.js';
 import { toUkSpelling } from '../core/text.js';
+import { buildImportedAccounts, geoCentre, commonCity } from './imported.js';
 
 export const AGENTS = [
   { id: 'planner', name: 'Visit Planner', level: 3 },
@@ -121,10 +122,15 @@ export function monthProgress(country, today = new Date()) {
   return { total: Math.max(1, total), done, left: Math.max(1, left), share: total ? done / total : 0, dim, day: today.getDate() };
 }
 
-export function generate(industry, country, { today = new Date(), fmt } = {}) {
+export function generate(industry, country, { today = new Date(), fmt, imported = null } = {}) {
   if (!fmt) throw new Error('generate needs a formatter');
   const rng = createRng(`${industry.id}|${country.id}|${SEED_VERSION}`);
-  const city = rng.pick(country.cities);
+  let city = rng.pick(country.cities);
+  // With a customer's own data, the territory centres on their customers and takes their city name.
+  if (imported) {
+    const c = geoCentre(imported.customers);
+    city = { ...city, ...(c || {}), name: commonCity(imported.customers) || city.name };
+  }
   const usedPeople = new Set();
   const usedAccounts = new Set();
 
@@ -174,7 +180,13 @@ export function generate(industry, country, { today = new Date(), fmt } = {}) {
   while (segCounts.reduce((a, b) => a + b, 0) < total) segCounts[segCounts.indexOf(Math.min(...segCounts))]++;
 
   const accounts = [];
-  industry.segments.forEach((seg, si) => {
+  let importMeta = null;
+  if (imported) {
+    const built = buildImportedAccounts(industry, country, imported, { rng, person, city, nice, today, fmt });
+    accounts.push(...built.accounts);
+    importMeta = built.meta;
+  }
+  if (!imported) industry.segments.forEach((seg, si) => {
     for (let i = 0; i < segCounts[si]; i++) {
       const type = rng.pick(seg.types);
       const area = rng.pick(city.areas);
@@ -213,10 +225,11 @@ export function generate(industry, country, { today = new Date(), fmt } = {}) {
     }
   });
   accounts.sort((a, b) => b.score - a.score);
-  accounts.forEach((a, i) => { a.id = `A${String(i + 1).padStart(2, '0')}`; });
+  if (!imported) accounts.forEach((a, i) => { a.id = `A${String(i + 1).padStart(2, '0')}`; });
 
   // History: past visits and orders.
   for (const a of accounts) {
+    if (a.fromImport) continue;
     const cycle = rng.int(12, 28);
     const notes = industry.visitNotes.filter((n) => typeof n === 'string' || !n.segments || n.segments.includes(a.segmentId)).map((n) => (typeof n === 'string' ? n : n.text));
     a.history = [0, 1, 2].map((k) => ({
@@ -283,7 +296,9 @@ export function generate(industry, country, { today = new Date(), fmt } = {}) {
   /** One prepared action for an account, with its evidence values. */
   function buildItem(def, a, seg) {
     const product = def.uses === 'none' ? null : offeringForAction(seg, def.uses);
-    const value = nice(rng.float(def.value[0], def.value[1]) * country.priceFactor * segScale(seg) * (0.7 + (a.score / 100) * 0.6));
+    const raw = rng.float(def.value[0], def.value[1]) * country.priceFactor * segScale(seg) * (0.7 + (a.score / 100) * 0.6);
+    // On a customer's own data, no single action is worth more than a quarter of the gap to potential.
+    const value = nice(a.fromImport ? Math.max(Math.min(raw, a.whiteSpace / 4), raw * 0.1) : raw);
     const confidence = Math.round(rng.float(0.52, 0.94) * 100) / 100;
     const effort = Math.max(3, def.effort + rng.int(-2, 3));
     const vars = {
@@ -330,6 +345,13 @@ export function generate(industry, country, { today = new Date(), fmt } = {}) {
 
   const orderFor = (a, actions) => {
     const seg = industry.segments.find((s) => s.id === a.segmentId);
+    // A customer's own recent products come first: average quantity of the last three orders.
+    if (a.importedLines?.length) {
+      return a.importedLines.slice(0, 6).map(({ offeringId, avg }) => ({
+        offeringId, qty: avg, suggested: avg, reason: 'Average of the last three {orders} for this {account}.',
+        vars: { qty: avg, avg, cover: 0, event: event.name, eventDays: event.days, weeks: 0 },
+      }));
+    }
     const pool = offeringsFor(seg, 'any');
     const linked = actions.map((x) => x.offeringId).filter(Boolean);
     const ids = [...new Set([...linked, ...rng.shuffle(pool.map((o) => o.id))])].slice(0, rng.int(3, Math.min(6, pool.length)));
@@ -434,5 +456,5 @@ export function generate(industry, country, { today = new Date(), fmt } = {}) {
 
   const agents = AGENTS.map((ag) => ({ ...ag, owner: ag.id === 'gap' ? manager : admin }));
 
-  return { seedKey: `${industry.id}|${country.id}|${SEED_VERSION}`, city, rep, manager, admin, kam, event, accounts, byId, planned, territory, reps, exceptions, agents };
+  return { seedKey: `${industry.id}|${country.id}|${SEED_VERSION}${imported ? `|import:${imported.id || 'local'}` : ''}`, city, rep, manager, admin, kam, event, accounts, byId, planned, territory, reps, exceptions, agents, imported: importMeta };
 }

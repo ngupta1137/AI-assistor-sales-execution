@@ -5,6 +5,7 @@ import { renderGuideModal, renderTryCase, governanceActions, demoToolButtons } f
 import { INDUSTRIES, COUNTRIES, findIndustry, findCountry } from '../packs/index.js';
 import { generate } from '../data/generate.js';
 import { getDataProvider } from './data/data-provider.js';
+import { activeImport } from './data/import-cache.js';
 import { getTenantManager } from './tenant/tenant-config.js';
 import { getAuthManager } from './auth/auth-manager.js';
 import { createText, esc } from './text.js';
@@ -114,13 +115,14 @@ export function buildContext(industryId, countryId, explicitLang) {
   const lang = explicitLang || app.ui?.lang || getActiveLang(app, countryId);
   const channel = app.config?.channel || 'modern';
   const rtm = app.config?.rtm || 'dsd';
-  const key = `${industryId}|${countryId}|${lang || 'en'}|${channel}|${rtm}`;
+  const imported = activeImport(industryId, countryId);
+  const key = `${industryId}|${countryId}|${lang || 'en'}|${channel}|${rtm}|${imported ? imported.id : 'sample'}`;
   if (app.cache.has(key)) return app.cache.get(key);
   const industry = findIndustry(industryId);
   const country = findCountry(countryId);
   const t = createText(industry.vocab, country.spelling, lang);
   const fmt = createFormat(country);
-  const data = getDataProvider().loadTerritory(industry, country, { fmt });
+  const data = getDataProvider().loadTerritory(industry, country, { fmt, imported });
   const rawCtx = { industry, country, t, fmt, data, lang };
   const ctx = getTenantManager().applyTenantOverrides(rawCtx);
   ctx.channel = channel;
@@ -505,7 +507,9 @@ function shell(ctx, name, result) {
   const nav = `<div class="phone-tabs">${phoneItems.map((id) => navItem(id, 'phone', navOwner(name, ctx.persona, phoneItems))).join('')}</div>
     <div class="side-groups">${sideGroups.map(([title, ids]) => `${title ? `<div class="side-title">${esc(t(title))}</div>` : ''}${ids.map((id) => navItem(id, 'side', navOwner(name, ctx.persona, sideItems))).join('')}`).join('')}</div>`;
   const prepared = app.config.prepared ? `<div class="prepared-band" id="prepared">Prepared for ${esc(app.config.prepared)}</div>` : '';
-  const offlineText = tr('Offline mode active. Local AES-256 encrypted storage.', ctx.lang || 'en');
+  const imp = ctx.data.imported;
+  const importBand = imp ? `<div class="import-band" id="import-band">${icon('box', 14)} <span>${esc(t('Your data: {n} {accounts}, {lines} {order} lines, latest {date}', { n: imp.customers, lines: imp.orderLines, date: ctx.fmt.dateShort(imp.asOf) }))}${imp.daysOld > 14 ? ` · <b>${esc(t('{d} days old', { d: imp.daysOld }))}</b>` : ''}</span><a href="#/admin" data-act="open-import">${esc(t('Manage'))}</a></div>` : '';
+  const offlineText = tr('Offline mode (simulated). Changes wait in this browser until you go online.', ctx.lang || 'en');
   const goOnlineText = tr('Go online', ctx.lang || 'en');
   return `
   <div class="app" data-region="app" data-screen="${name}">
@@ -523,7 +527,7 @@ function shell(ctx, name, result) {
         ${demoToolButtons(app, ctx)}
       </span>
       <button class="who" data-act="open-sync-modal" aria-haspopup="dialog" aria-label="Enterprise sync telemetry and user profile"><span class="who-text"><b>${esc(user.name)}</b><small><span class="sync-dot ${app.offline ? 'offline' : ''}" aria-hidden="true"></span> ${app.offline ? 'Offline' : esc(t(user.title))}</small></span><span class="avatar" aria-hidden="true">${esc(initials(user.name))}</span></button>
-    </header>${actingAsBar}${deniedHtml}${app.offline ? `<div class="offline-strip" id="offline-strip">${icon('sync', 16)} <span>${esc(offlineText)}</span><button class="pill-btn sm" data-act="toggle-offline" style="margin-left:auto;background:rgba(255,255,255,0.2);color:#fff;min-height:var(--tap);display:inline-flex;align-items:center">${esc(goOnlineText)}</button></div>` : ''}${prepared}
+    </header>${actingAsBar}${deniedHtml}${app.offline ? `<div class="offline-strip" id="offline-strip">${icon('sync', 16)} <span>${esc(offlineText)}</span><button class="pill-btn sm" data-act="toggle-offline" style="margin-left:auto;background:rgba(255,255,255,0.2);color:#fff;min-height:var(--tap);display:inline-flex;align-items:center">${esc(goOnlineText)}</button></div>` : ''}${prepared}${importBand}
     <main class="screen" id="screen" data-region="screen">${out}</main>
     ${dock ? `<div class="dock" data-region="dock">${dock}</div>` : ''}
     <nav class="tabs" aria-label="Main">
