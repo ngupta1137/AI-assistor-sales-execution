@@ -2488,7 +2488,7 @@ h3.sub { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; colo
     <h2>${i(t("Heads up"))}</h2>
     ${pa(e)}
     ${p.map(M=>`<${M.href?`a href="${M.href}"`:"div"} class="head-item${M.tone?` ${M.tone}`:""}">${g(M.icon,18)}<span>${i(M.text)}</span>${M.href?g("chevron",16):""}</${M.href?"a":"div"}>`).join("")}
-  </section>`:pa(e),C=l.map((M,B)=>{let I=u(M.accountId);return`<li><a class="row acc-row stop-row${I?" done":""}${M===d&&!I?" next":""}" href="#/stop/${M.accountId}" data-account="${M.accountId}" data-done="${I?"true":"false"}">
+  </section>`:pa(e),C=l.map((M,B)=>{let I=u(M.accountId);return`<li><a class="row acc-row stop-row${I?" done":""}${M===d&&!I?" next":""}" href="#/stop/${M.accountId}" data-account="${M.accountId}" data-rank="${M.plan.rank}" data-done="${I?"true":"false"}">
       <span class="stop-time tnum">${i(a.time(M.start))}</span>
       <span class="row-main"><b>${i(M.account.name)}</b><small>${i(Uo(e,M))}</small></span>
       <span class="row-end">${I?b(t("Done"),"good"):`<b class="money tnum">${i(a.moneyShort(M.value))}</b>`}</span>

@@ -94,7 +94,8 @@ async function repFlow(browser, ind, c) {
     ok(new RegExp(`\\d ${DIST[c.id] || 'km'}\\b`).test(today), `${label}: distances should be in ${DIST[c.id] || 'km'}`);
     const ids = await page.$$eval('.acc-row', (as) => as.map((a) => a.dataset.account));
     ok(ids.length >= 6 && ids.length <= 8, `${label}: ${ids.length} planned, need 6 to 8`);
-    const first = ids[0];
+    // Today lists stops in route order. The flow test uses the top-value {account} (agent rank 1), as before.
+    const first = (await page.$eval('.acc-row[data-rank="1"]', (a) => a.dataset.account).catch(() => null)) || ids[0];
     const firstName = await page.$eval(`[data-account="${first}"] .row-main b`, (e) => e.textContent);
 
     // Every brief, action, account, order and complete screen: text checks.
