@@ -89,7 +89,11 @@ When **Works Council Compliance Mode** is activated in the platform, the followi
   document.body.removeChild(link);
 }
 
+/** Countries where works councils apply. Elsewhere the card is not shown. */
+export const WORKS_COUNCIL_COUNTRIES = ['DE', 'FR'];
+
 export function renderWorksCouncilCard(app, ctx) {
+  if (!WORKS_COUNCIL_COUNTRIES.includes(ctx?.country?.id)) return '';
   const active = isWorksCouncilActive(app);
 
   return `
@@ -97,7 +101,7 @@ export function renderWorksCouncilCard(app, ctx) {
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px">
       <div style="display:flex;align-items:center;gap:6px">
         <span style="font-size:12px;font-weight:700;color:var(--ink)">German Works Council (Betriebsrat) Privacy Mode:</span>
-        ${active ? pill('Active · BetrVG &sect; 87 Compliant', 'good') : pill('Standard Mode', 'muted')}
+        ${active ? pill('On', 'good') : pill('Off', 'muted')}
       </div>
       <button class="btn ${active ? 'primary' : 'secondary'} sm" data-act="toggle-works-council" style="font-size:11px">
         ${icon('shield', 14)} ${active ? 'Disable Works Council Mode' : 'Enable Works Council Mode'}

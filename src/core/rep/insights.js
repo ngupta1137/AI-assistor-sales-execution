@@ -4,6 +4,7 @@
 import { createRng } from '../rng.js';
 import { scheduleVisits, monthProgress } from '../../data/generate.js';
 import { signals } from '../execution/model.js';
+import { actionDef } from '../data/data-actions.js';
 
 const DEFAULT_REP = {
   notYet: ['Not the right time', 'Price too high', '{Contact} busy', 'Has a similar option', 'Wants to wait'],
@@ -23,6 +24,8 @@ export const repState = (ctx) => {
 
 /** How a rep refers to a contact: the first name, or title and surname when the name starts with a title. */
 export const firstName = (name) => {
+  // "the decision maker" (no name in the customer's file) stays whole.
+  if (/^the\s/.test(String(name || ''))) return String(name);
   const parts = String(name || '').split(' ').filter(Boolean);
   return /^(Dr|Prof|Mr|Mrs|Ms|Mx|Sr|Sra|Dra|Herr|Frau|Mme|M)\.?$/i.test(parts[0] || '') && parts.length > 1 ? `${parts[0]} ${parts.at(-1)}` : parts[0] || '';
 };
@@ -43,7 +46,8 @@ export function goal(ctx) {
   // Expected = share of working days already finished. Pace compares like with like, so it reads right on day 2 or day 28.
   const expected = Math.round(P.share * 100);
   const tone = paceOf(pct, expected);
-  const pace = P.done === 0 ? ['First work day', ''] : tone === 'ahead' ? ['Ahead of pace', 'good'] : tone === 'on' ? ['On pace', 'good'] : ['Behind pace', 'warn'];
+  // Too early to call until three work days are done: a pace label on day 1 says nothing.
+  const pace = P.done < 3 ? ['Too early to call', ''] : tone === 'ahead' ? ['Ahead of pace', 'good'] : tone === 'on' ? ['On pace', 'good'] : ['Behind pace', 'warn'];
   const agreed = agreedValue(ctx);
   return {
     target: tr.target, achieved: tr.achieved, pct, todayAdds, pctIfAll, expected, pace: pace[0], paceTone: pace[1],
@@ -51,6 +55,28 @@ export function goal(ctx) {
     stillToGo: Math.max(0, tr.target - tr.achieved), perDay: Math.max(0, tr.target - tr.achieved) / Math.max(1, workLeft),
     agreed,
   };
+}
+
+/** On a customer's own data: change in the last 90 days against the 90 before, or null when there is too little history. */
+export function fileTrend(a) {
+  const f = a.file;
+  if (!f || f.orderCount < 6 || !(f.prior90 > 0)) return null;
+  return Math.round(((f.recent90 - f.prior90) / f.prior90) * 100);
+}
+
+/** Where the goal and month-to-date figures come from, in one plain sentence. */
+export function goalSource(ctx) {
+  const { t, fmt, data } = ctx;
+  const tr = data.territory;
+  const G = goal(ctx);
+  if (tr.source !== 'file') return t('Month to date is sample data.');
+  const through = tr.fileThrough ? new Date(tr.fileThrough) : null;
+  const monthStart = new Date(fmt.today.getFullYear(), fmt.today.getMonth(), 1);
+  const mtd = through && through < monthStart
+    ? t('Your file runs to {date}, so it has no {month} {orders} yet.', { date: fmt.dateShort(through), month: G.monthName })
+    : t('Month to date is the {orders} in your file dated {month}.', { month: G.monthName });
+  const g = { admin: 'The goal was set by your admin.', lastYear: 'The goal is {month} last year in your file.', average: 'The goal is your average month over the last year in your file.' }[tr.goalSource] || '';
+  return `${mtd} ${t(g, { month: G.monthName })}`;
 }
 
 /** Ahead, on or behind pace, as a ratio to the expected share. Absolute points would call everyone "on pace" early in the month. */
@@ -73,7 +99,7 @@ export function agreedValue(ctx) {
 export function contactWindow(ctx, a) {
   const c = primary(a);
   // On a customer's own data we only know opening hours, so we never invent when a person leaves.
-  if (a.fromImport) return { contact: c, first: firstName(c.name), start: a.hours[0], end: a.hours[1], early: false, known: false };
+  if (a.fromImport) return { contact: c, first: firstName(c.name), start: a.hours[0], end: a.hours[1], early: false, known: false, hoursKnown: !!a.hoursKnown };
   const rng = createRng(`win|${ctx.data.seedKey}|${a.id}`);
   const open = Math.max(a.hours[0], 7 * 60);
   const start = open + rng.int(0, 4) * 15;
@@ -156,9 +182,10 @@ export function headsUps(ctx, stops) {
   if (early) out.push({ icon: 'user', tone: '', text: t('{name} at {account} leaves at {time}. That is why {account} comes early today.', { name: early.w.first, account: early.s.account.name, time: fmt.time(early.w.end) }) });
   const L = loadList(ctx, stops);
   const items = L.groups.reduce((n, g) => n + g.items.length, 0);
-  if (items) out.push({ icon: 'brief', tone: '', text: t('{verb}: {n} things for {k} stops before you leave.', { verb: t(repOf(ctx.industry).bring), n: items, k: L.groups.filter((g) => g.accountId).length }), href: '#/load' });
+  const kStops = L.groups.filter((g) => g.accountId).length;
+  if (items && kStops) out.push({ icon: 'brief', tone: '', text: t('{verb}: {n} things for {k} stops before you leave.', { verb: t(repOf(ctx.industry).bring), n: items, k: kStops }), href: '#/load' });
   const due = stops.filter((s) => s.account.lastVisitDays > 28);
-  if (due.length) out.push({ icon: 'clock', tone: '', text: due[0].account.fromImport ? t('Nothing on file from {account} for {n} days: no {order} and no {visit}.', { account: due[0].account.name, n: due[0].account.lastVisitDays }) : t('Your last {visit} to {account} was {n} days ago.', { account: due[0].account.name, n: due[0].account.lastVisitDays }) });
+  if (due.length) out.push({ icon: 'clock', tone: '', text: due[0].account.fromImport ? t(due[0].account.lastSeen === 'visit' ? 'Nothing on file from {account} for {n} days: no {order} and no {visit}.' : 'No {order} from {account} in {n} days, going by your file.', { account: due[0].account.name, n: due[0].account.lastVisitDays }) : t('Your last {visit} to {account} was {n} days ago.', { account: due[0].account.name, n: due[0].account.lastVisitDays }) });
   return out;
 }
 
@@ -216,6 +243,8 @@ const NEXT_STEP = [
 export function deals(ctx) {
   if (ctx._deals) return ctx._deals;
   const { data, industry } = ctx;
+  // Deal stages are sample data. A customer's own file has no stages, so none are shown.
+  if (data.imported) { ctx._deals = []; return ctx._deals; }
   const R = repOf(industry);
   const offers = (industry.offerings || []).filter((o) => o.status === 'new' || o.status === 'focus');
   const out = [];
@@ -247,7 +276,7 @@ export const dealFor = (ctx, accountId, offeringId) => deals(ctx).find((d) => d.
 
 /** The pack's talking point for a task, filled in with the task's values. */
 export function talkFor(ctx, it) {
-  const def = (ctx.industry.actions || []).find((d) => d.id === it.defId);
+  const def = actionDef(ctx.industry, it.defId);
   const line = def?.talk?.[0];
   return line ? ctx.t(line, it.vars) : '';
 }

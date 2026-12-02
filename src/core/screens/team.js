@@ -21,7 +21,8 @@ export function teamRows(ctx) {
       { k: 'drive', text: 'Long drives between stops', btn: 'Fix route' },
       { k: 'due', text: `${rng.int(2, 5)} {accounts} due to {order} again`, btn: 'View {accounts}' },
     ]);
-    return { ...r, target, pct, achieved: Math.round((target * pct) / 100), done: r.self ? self.done : r.done, help };
+    // The signed-in rep's sold figure is the same number Today and My numbers show, never re-derived from a rounded %.
+    return { ...r, target, pct, achieved: r.self ? G.achieved : Math.round((target * pct) / 100), done: r.self ? self.done : r.done, help };
   }).sort((a, b) => b.pct - a.pct);
 }
 
@@ -46,7 +47,8 @@ export function render(ctx) {
   ${toast ? `<div class="notice good">${icon('check', 16)}<span>${esc(toast)}</span></div>` : ''}
   <div class="stat-tiles four">
     <div><small>${esc(t('Team sold'))}</small><b class="tnum money">${esc(fmt.moneyShort(sold))}</b><small>${esc(t('{pct}% of {t} goal', { pct: Math.round((sold / target) * 100), t: fmt.moneyShort(target) }))}</small></div>
-    <div><small>${esc(t('{Reps} on pace'))}</small><b class="tnum">${esc(t('{a} of {b}', { a: onPace.length, b: rows.length }))}</b><small>${behind[0] ? esc(t('{name} is behind', { name: behind[0].first })) : esc(t('Everyone on pace'))}</small></div>
+    ${G.workDone < 3 ? `<div><small>${esc(t('{Reps} on pace'))}</small><b class="tnum">${esc(t('Too early to call'))}</b><small>${esc(t('{n} of {total} work days gone', { n: G.workDone, total: G.workTotal }))}</small></div>`
+    : `<div><small>${esc(t('{Reps} on pace'))}</small><b class="tnum">${esc(t('{a} of {b}', { a: onPace.length, b: rows.length }))}</b><small>${behind[0] ? esc(t('{name} is behind', { name: behind[0].first })) : esc(t('Everyone on pace'))}</small></div>`}
     ${lead ? `<div><small>${esc(t('{p} live', { p: lead.name }))}</small><b class="tnum">${esc(t('{a} of {b}', { a: live, b: data.accounts.length }))}</b><small>${esc(t('{accounts} in your area'))}</small></div>` : ''}
     <div><small>${esc(t('{Visits} today'))}</small><b class="tnum">${esc(t('{a} of {b}', { a: visitsDone, b: visitsPlanned }))}</b><small>${esc(t('across the team'))}</small></div>
   </div>
@@ -54,12 +56,12 @@ export function render(ctx) {
     <section class="card" id="reps"><h2>${esc(t('Your {reps}'))}</h2>
       <ul class="rep-list">${rows.map((r) => `<li class="rep-row" data-rep="${esc(r.name)}"><span class="avatar">${esc(initials(r.name))}</span>
         <span class="row-main"><b>${esc(r.name)}${r.self ? ` <small class="muted">${esc(t('(signed-in {rep})'))}</small>` : ''}</b><small>${esc(t('{a} of {b}', { a: fmt.moneyShort(r.achieved), b: fmt.moneyShort(r.target) }))} · ${esc(t('{d} of {p} {visits} today', { d: r.done, p: r.planned }))}</small>
-          <span class="mini-bar ${paceOf(r.pct, G.expected) === 'behind' ? 'bad' : ''}"><span style="width:${Math.min(100, r.pct)}%"></span></span>
+          <span class="mini-bar ${G.workDone >= 3 && paceOf(r.pct, G.expected) === 'behind' ? 'bad' : ''}"><span style="width:${Math.min(100, r.pct)}%"></span></span>
           <small>${r.help ? esc(t('Needs help with: {x}', { x: lowerFirst(t(r.help.text, { Contact: t('{contact}') })) })) : esc(t('Your own route'))}</small></span>
         <span class="row-end"><b class="tnum">${r.pct}%</b>${r.help ? `<button class="btn secondary sm" data-act="team-act" data-rep="${esc(r.first)}" data-k="${r.help.k}">${esc(t(r.help.btn))}</button>` : ''}</span></li>`).join('')}</ul></section>
     <div class="grid-secondary">
       <section class="dark-card" id="needs-you"><h2>${esc(t('Needs you today'))}</h2>
-        ${behind[0] ? `<p><b>${esc(t('Ride along with {name}.', { name: behind[0].first }))}</b> ${esc(t('At {pct}% against an expected {exp}%.', { pct: behind[0].pct, exp: G.expected }))}</p>` : ''}
+        ${G.workDone >= 3 && behind[0] ? `<p><b>${esc(t('Ride along with {name}.', { name: behind[0].first }))}</b> ${esc(t('At {pct}% against an expected {exp}%.', { pct: behind[0].pct, exp: G.expected }))}</p>` : ''}
         ${ex.map((e) => `<p><a href="#/manager"><b>${esc(t(e.kind === 'approval' ? 'Approve an {order}?' : e.kind === 'blocked' ? 'Unblock a task' : 'Check an override'))}</b></a> ${esc(e.rep)} · ${esc(e.account)}: ${esc(t(e.title, e.vars))}</p>`).join('') || `<p class="small">${esc(t('No approvals waiting.'))}</p>`}
         <a class="btn secondary sm" href="#/manager">${esc(t('All approvals'))}</a></section>
       <section class="card" id="team-stalls"><h2>${esc(t("What's stopping the team"))}</h2><p class="small muted">${esc(t('"Not yet" reasons, scaled to the team (sample)'))}</p>

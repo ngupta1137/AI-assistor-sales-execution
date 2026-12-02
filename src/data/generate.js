@@ -5,6 +5,8 @@
 import { createRng } from '../core/rng.js';
 import { toUkSpelling } from '../core/text.js';
 import { buildImportedAccounts, geoCentre, commonCity } from './imported.js';
+import { dataActionsFor } from '../core/data/data-actions.js';
+import { isHoldout } from '../core/data/ledger.js';
 
 export const AGENTS = [
   { id: 'planner', name: 'Visit Planner', level: 3 },
@@ -46,6 +48,24 @@ export function haversineKm(a, b) {
   const dLng = toRad(b.lng - a.lng);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * Month goal and month to date from a customer's own {orders}.
+ * Goal: the admin's figure; else the same month last year in the file, plus the admin's growth %;
+ * else the average month over the last 12 months, plus growth. Month to date: {orders} dated this calendar month.
+ */
+export function goalFromFile(orders, today, pilot = {}) {
+  const y = today.getFullYear(), mo = today.getMonth();
+  const inMonth = (yy, mm) => orders.filter((o) => o.date.getFullYear() === yy && o.date.getMonth() === mm).reduce((s, o) => s + o.value, 0);
+  const achieved = Math.round(inMonth(y, mo));
+  const growth = 1 + (Number(pilot.growthPct) || 0) / 100;
+  if (Number(pilot.goal) > 0) return { target: Math.round(Number(pilot.goal)), achieved, source: 'admin' };
+  const lastYear = inMonth(y - 1, mo);
+  if (lastYear > 0) return { target: Math.round(lastYear * growth), achieved, source: 'lastYear' };
+  const yearAgo = new Date(y - 1, mo, today.getDate());
+  const year = orders.filter((o) => o.date > yearAgo && o.date <= today).reduce((s, o) => s + o.value, 0);
+  return { target: Math.max(1, Math.round((year / 12) * growth)), achieved, source: 'average' };
 }
 
 /** Rounds to 3 significant figures so sample money looks like money, not noise. */
@@ -122,7 +142,7 @@ export function monthProgress(country, today = new Date()) {
   return { total: Math.max(1, total), done, left: Math.max(1, left), share: total ? done / total : 0, dim, day: today.getDate() };
 }
 
-export function generate(industry, country, { today = new Date(), fmt, imported = null } = {}) {
+export function generate(industry, country, { today = new Date(), fmt, imported = null, pilot = {} } = {}) {
   if (!fmt) throw new Error('generate needs a formatter');
   const rng = createRng(`${industry.id}|${country.id}|${SEED_VERSION}`);
   let city = rng.pick(country.cities);
@@ -246,8 +266,17 @@ export function generate(industry, country, { today = new Date(), fmt, imported 
 
   // ---- Today's plan ---------------------------------------------------------
   const nPlan = rng.int(6, 8);
-  const priority = (a) => a.score + Math.min(a.lastVisitDays, 40) * 0.8 + rng.float(0, 14);
-  const scored = accounts.map((a) => ({ a, p: priority(a) })).sort((x, y) => y.p - x.p);
+  // On real data the day follows what the file shows: the money in each customer's data actions, then the score.
+  const dataActs = {};
+  // Every customer gets its flags (the Money Map shows them all). Holdout customers, a fixed share chosen by id,
+  // are never put in front of a rep, so the pilot can compare flagged-and-shown with flagged-and-not-shown.
+  if (imported) for (const a of accounts) {
+    a.flags = dataActionsFor(a, a.peer || { total: 1, products: [] }, { nice, fmt });
+    a.holdout = isHoldout(a.id, Number(pilot.holdoutPct) || 0);
+    dataActs[a.id] = a.holdout ? [] : a.flags;
+  }
+  const priority = (a) => (imported ? (dataActs[a.id].reduce((s, x) => s + x.score, 0) * 10 + a.score / 100) : a.score + Math.min(a.lastVisitDays, 40) * 0.8 + rng.float(0, 14));
+  const scored = accounts.filter((a) => !a.holdout).map((a) => ({ a, p: priority(a) })).sort((x, y) => y.p - x.p);
   const plan = [];
   for (const seg of industry.segments) {
     const top = scored.find((s) => s.a.segmentId === seg.id && !plan.includes(s.a));
@@ -286,6 +315,7 @@ export function generate(industry, country, { today = new Date(), fmt, imported 
   const segScale = (s) => 0.45 + 0.95 * Math.sqrt(segMid(s) / maxMid);
 
   const actionsFor = (a) => {
+    if (a.fromImport) return dataActs[a.id];
     const seg = industry.segments.find((s) => s.id === a.segmentId);
     const eligible = industry.actions.filter((x) => !x.segments || x.segments.includes(seg.id));
     const k = rng.int(3, Math.min(6, eligible.length));
@@ -331,6 +361,7 @@ export function generate(industry, country, { today = new Date(), fmt, imported 
    * with signed consent), that action must be in the brief, so the rep can actually satisfy it.
    */
   const ensurePrerequisites = (a, actions, order) => {
+    if (a.fromImport) return actions;
     const seg = industry.segments.find((s) => s.id === a.segmentId);
     for (const r of industry.orderRules.filter((x) => x.kind === 'prerequisite')) {
       const needed = order.some((l) => ruleApplies(r, industry.offerings.find((o) => o.id === l.offeringId)));
@@ -346,9 +377,9 @@ export function generate(industry, country, { today = new Date(), fmt, imported 
   const orderFor = (a, actions) => {
     const seg = industry.segments.find((s) => s.id === a.segmentId);
     // A customer's own recent products come first: average quantity of the last three orders.
-    if (a.importedLines?.length) {
-      return a.importedLines.slice(0, 6).map(({ offeringId, avg }) => ({
-        offeringId, qty: avg, suggested: avg, reason: 'Average of the last three {orders} for this {account}.',
+    if (a.fromImport) {
+      return a.importedLines.slice(0, 6).map(({ offeringId, avg, filePrice }) => ({
+        offeringId, qty: avg, suggested: avg, filePrice, reason: 'Average of the last three {orders} for this {account}.',
         vars: { qty: avg, avg, cover: 0, event: event.name, eventDays: event.days, weeks: 0 },
       }));
     }
@@ -393,23 +424,23 @@ export function generate(industry, country, { today = new Date(), fmt, imported 
     const acc = byId[p.accountId];
     const orderTotal = p.order.reduce((sum, l) => {
       const o = industry.offerings.find((x) => x.id === l.offeringId);
-      const unit = localPrice(o.price, country);
+      const unit = l.filePrice != null ? l.filePrice : localPrice(o.price, country);
       return sum + (unit == null ? 0 : unit * l.suggested);
     }, 0);
     const fits = p.actions.filter((x) => !x.overBudget).length;
     const plan = {
       id: `${acc.id}-plan`, kind: 'plan', accountId: acc.id, agent: 'planner', type: '{Visit} plan', effort: 0, value: 0,
       confidence: 0.88, rank: 0, title: '{Visit} at {time}, {minutes} min budget',
-      saw: '{Account} opens at {opens}. Last {visit} was {last} days ago.',
+      saw: acc.fromImport ? (acc.lastSeen === 'visit' ? 'Last {visit} on file was {last} days ago.' : acc.lastSeen === 'order' ? 'Last {order} on file was {last} days ago. The file has no {visit} dates.' : 'Nothing on file yet for this {account}.') : '{Account} opens at {opens}. Last {visit} was {last} days ago.',
       compared: 'Tier {tier} {accounts} are due every {cycle} days. Travel from the previous stop is about {travel} min.',
       vars: { time: fmt.time(p.start), minutes: acc.visitMinutes, opens: fmt.time(acc.hours[0]), last: acc.lastVisitDays, tier: acc.tier, cycle: CYCLE[acc.tier], travel: p.travelMin, fits, total: p.actions.length },
     };
     const draft = {
       id: `${acc.id}-order`, kind: 'order', accountId: acc.id, agent: 'order', type: '{Order} draft', effort: 5, value: orderTotal,
-      confidence: Math.round(rng.float(0.66, 0.9) * 100) / 100, rank: p.actions.length + 1,
+      confidence: acc.fromImport ? ((acc.file?.orderCount || 0) >= 6 ? 0.8 : 0.6) : Math.round(rng.float(0.66, 0.9) * 100) / 100, rank: p.actions.length + 1,
       title: orderTotal > 0 ? '{Order} draft: {n} lines, {amount}' : '{Order} draft: {n} lines',
       saw: 'The last three {orders} for this {account} and the gaps found today.',
-      compared: 'What similar {accounts} in {area} take at this time of year.',
+      compared: acc.fromImport ? 'Only this {account}\'s own {orders} in your file, at the price it last paid.' : 'What similar {accounts} in {area} take at this time of year.',
       vars: { n: p.order.length, amount: fmt.money(orderTotal), area: acc.area },
     };
     p.brief = [plan, ...p.actions, draft];
@@ -417,18 +448,21 @@ export function generate(industry, country, { today = new Date(), fmt, imported 
 
   // ---- Territory and team --------------------------------------------------
   const annualCurrent = accounts.reduce((s, a) => s + a.current, 0);
-  const target = nice((annualCurrent / 12) * 1.12);
+  const fileGoal = imported ? goalFromFile(imported.orders, today, pilot) : null;
+  const target = fileGoal ? fileGoal.target : nice((annualCurrent / 12) * 1.12);
   const territory = {
     city: city.name, region: city.region, target,
-    // Month to date follows the calendar: share of working days gone, times a seeded rep factor (some behind, most near pace).
-    achieved: nice(target * Math.min(0.98, Math.max(0.02, monthProgress(country, today).share * rng.float(0.86, 1.07)))),
+    source: imported ? 'file' : 'sample', goalSource: fileGoal ? fileGoal.source : 'sample', fileThrough: importMeta?.asOf || null,
+    // Sample: month to date follows the calendar, share of working days gone times a seeded rep factor.
+    // Real data: the sum of {orders} in the file dated this calendar month, nothing else.
+    achieved: fileGoal ? fileGoal.achieved : nice(target * Math.min(0.98, Math.max(0.02, monthProgress(country, today).share * rng.float(0.86, 1.07)))),
     opportunity: nice(accounts.reduce((s, a) => s + a.whiteSpace, 0)),
     headlineKpi: { id: industry.kpis[0].id, value: rng.int(industry.kpis[0].range[0], industry.kpis[0].range[1]) },
   };
 
   const reps = [
     { ...rep, self: true, area: city.areas[0] },
-    ...[0, 1, 2].map((i) => ({ ...person(), title: industry.personas.rep, area: city.areas[(i + 2) % city.areas.length] })),
+    ...(imported ? [] : [0, 1, 2]).map((i) => ({ ...person(), title: industry.personas.rep, area: city.areas[(i + 2) % city.areas.length] })),
   ].map((r) => {
     const plannedN = r.self ? planned.length : rng.int(6, 8);
     const done = r.self ? 0 : rng.int(1, plannedN - 2);
@@ -438,7 +472,7 @@ export function generate(industry, country, { today = new Date(), fmt, imported 
   // Exceptions raised earlier today by other reps (sample).
   const exceptions = [];
   const others = reps.filter((r) => !r.self);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < (imported ? 0 : 3); i++) {
     const r = others[i % others.length];
     const seg = rng.pick(industry.segments);
     const type = rng.pick(seg.types);

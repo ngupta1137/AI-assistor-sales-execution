@@ -322,23 +322,27 @@ export function signals(ctx) {
     const rng = createRng(`exec|${data.seedKey}|${a.id}`);
     const captured = Math.round((a.current / a.potential) * 100);
     const h = a.orderHistory.map((o) => o.total);
-    const trend = h[2] ? Math.round(((h[0] - h[2]) / h[2]) * 100) : 0; // most recent vs oldest of three
+    // Sample: most recent vs oldest of three orders. Real data: last 90 days against the 90 before, and only with
+    // six or more {orders} on file, so one odd {order} never reads as a 6000% swing.
+    const f = a.file;
+    const trend = a.fromImport ? (f && f.orderCount >= 6 && f.prior90 > 0 ? Math.round(((f.recent90 - f.prior90) / f.prior90) * 100) : 0)
+      : h[2] ? Math.round(((h[0] - h[2]) / h[2]) * 100) : 0;
     const cycle = CYCLE[a.tier];
     const overdue = Math.max(0, a.lastVisitDays - cycle);
     const planned = data.planned.find((p) => p.accountId === a.id);
-    const openGaps = planned ? planned.actions.filter((x) => x.agent === 'gap').length : rng.int(0, 2);
-    let score = 14 + Math.max(0, -trend) * 0.7 + Math.min(overdue, 25) * 0.9 + openGaps * 2.5 + (100 - captured) * 0.15 + rng.int(-6, 6);
+    const openGaps = planned ? planned.actions.filter((x) => x.agent === 'gap').length : a.fromImport ? 0 : rng.int(0, 2);
+    let score = 14 + Math.max(0, -trend) * 0.7 + Math.min(overdue, 25) * 0.9 + openGaps * 2.5 + (100 - captured) * 0.15 + (a.fromImport ? 0 : rng.int(-6, 6));
     score = Math.max(4, Math.min(94, Math.round(score)));
     const band = score >= 62 ? 'High' : score >= 40 ? 'Watch' : 'Low';
     const drivers = [];
-    if (trend < -5) drivers.push({ t: '{Order} value down {pct}% across the last three {orders}', v: { pct: -trend } });
+    if (trend < -5) drivers.push({ t: a.fromImport ? '{Orders} down {pct}% in the last 90 days against the 90 before' : '{Order} value down {pct}% across the last three {orders}', v: { pct: -trend } });
     if (overdue > 0) drivers.push({ t: 'Last {visit} {n} days ago. Tier {tier} is due every {cycle} days', v: { n: a.lastVisitDays, tier: a.tier, cycle } });
     if (openGaps >= 3) drivers.push({ t: '{n} open gaps from Gap Diagnostics', v: { n: openGaps } });
     if (band !== 'Low' && ex.retentionSignal) drivers.push({ t: ex.retentionSignal, v: {} });
     if (!drivers.length) drivers.push({ t: '{Orders} steady and {visits} on cycle', v: {} });
 
     const growth = [];
-    if (trend > 5) growth.push({ t: '{Order} value up {pct}% across the last three {orders}', v: { pct: trend } });
+    if (trend > 5) growth.push({ t: a.fromImport ? '{Orders} up {pct}% in the last 90 days against the 90 before' : '{Order} value up {pct}% across the last three {orders}', v: { pct: trend } });
     if (captured < 60) growth.push({ t: 'Only {pct}% of potential captured. White space is the main lever', v: { pct: captured } });
     if (trend < -5) growth.push({ t: 'Falling: {Order} value is down. Check gaps before pushing new lines', v: {} });
     if (!growth.length) growth.push({ t: 'Stable. {pct}% of potential captured', v: { pct: captured } });

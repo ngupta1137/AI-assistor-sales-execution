@@ -50,7 +50,7 @@ export function render(ctx, [accountId]) {
     ${lines.length ? `<ul class="task-lines">${lines.map((l) => `<li><span>${esc(t(l.offering.name))} · ${l.qty} ${esc(t(l.offering.unit || ''))}</span><b class="money tnum">${l.unitPrice == null ? esc(t('Priced by a person')) : esc(fmt.money(l.total))}</b></li>`).join('')}
       <li class="total"><span>${esc(t('{Order} total'))}</span><b class="money tnum accent-text">${esc(fmt.money(total))}</b></li></ul>` : `<p class="small muted">${esc(t('No {order} lines yet.'))}</p>`}
     <a class="small link-row" href="#/order/${a.id}">${esc(t('Change the {order}'))}</a>
-    ${W.physical ? `<p class="small muted">${esc(t('Goes on the next {runner}.', { runner: lowerFirst(t(W.runner)) }))}</p>` : ''}
+    <p class="small muted">${esc(t('After you send it, email it to the branch or download the file. It is not entered in your ERP automatically.'))}</p>
   </section>
 
   ${blocking.length ? `<div class="notice bad" id="wrap-blocked">${icon('stop', 18)}<span><b>${esc(t('Cannot send yet.'))}</b> ${esc(blocking.map((r) => t(r.text, rv(r))).join(' '))}</span></div>` : ''}

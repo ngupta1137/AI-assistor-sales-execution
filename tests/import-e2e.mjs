@@ -5,6 +5,7 @@
 import { chromium } from 'playwright';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,7 +17,7 @@ let checks = 0;
 const ok = (cond, msg) => { checks++; if (!cond) failures.push(msg); };
 
 const browser = await chromium.launch().catch(() => (existsSync('/opt/pw-browsers/chromium') ? chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }) : Promise.reject(new Error('No Chromium'))));
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -38,8 +39,20 @@ try {
   const report = await page.innerText('#import-report');
   ok(/Ready to load/.test(report) && /150/.test(report), 'report shows ready with 150 customers');
   await page.click('#import-apply');
+  // An admin lands on the money map: every flag from the file, with how it is worked out.
+  await page.waitForSelector('[data-screen="money"]');
+  const money = await page.innerText('#screen');
+  ok(/Gone quiet|Due to order again|Buying less/.test(money) && /How this is worked out/.test(money), 'money map shows file-based groups');
+  ok(!(await page.$('#as-launcher')), 'no sample-scenario assistant on real data');
+  await page.fill('#set-holdout', '20'); await page.dispatchEvent('#set-holdout', 'change');
+  await page.waitForFunction(() => /held back now/.test(document.querySelector('#money-ledger')?.innerText || ''));
+  await page.click('#ledger-save');
+  await page.waitForSelector('#ledger-list');
+  ok(/Waiting for a newer orders file/.test(await page.innerText('#ledger-list')), 'saved flags wait for the next export');
+  await go('#/today');
   await page.waitForSelector('[data-screen="today"]');
   ok(/150 customers/.test(await page.innerText('#import-band')), 'band shows the import');
+  ok(!/sample data/i.test(await page.innerText('#goal')), 'goal card names the file, not sample data');
   const names = await page.$$eval('.acc-row .row-main b', (e) => e.map((x) => x.textContent));
   ok(names.length >= 4 && names.every((n) => /\d+$/.test(n)), `Today lists the file's customers: ${names.slice(0, 3).join(', ')}`);
   ok(!/leaves at/.test(await page.innerText('#heads-up').catch(() => '')), 'no invented contact hours for imported customers');
@@ -48,7 +61,16 @@ try {
   await go(`#/stop/${id}`);
   await page.waitForSelector('[data-screen="stop"]');
   const stop = await page.innerText('#screen');
-  ok(!/What's bugging/.test(stop), 'imported stop does not state pains as facts');
+  ok(!/What's bugging/.test(stop) && /What your file shows/.test(stop), 'imported stop shows what the file shows, not pains');
+  ok(!/Project manager|Dealer owner|Contractor ·/.test(stop), 'no invented contact role');
+  await go(`#/order/${id}`);
+  await page.waitForSelector('#submit-order');
+  const orderText = await page.innerText('#screen');
+  ok(!/Tier 2|verified|Modern Trade|DSD|ERP gateway|14:00/i.test(orderText), 'order screen has no fixed checks or jargon');
+  ok(/paid on recent orders in your file/.test(orderText), 'order prices are from the file');
+  await page.click('#submit-order');
+  await page.waitForSelector('#order-status');
+  ok(/not in your ERP yet/.test(await page.innerText('#order-status')) && !!(await page.$('#order-email')) && !!(await page.$('#order-csv')), 'submitted order says where it goes and offers email and file');
   await go(`#/visit/${id}`);
   await page.waitForSelector('[data-screen="visit"]');
   const yes = await page.$('[data-act="task-yes"]');
@@ -63,6 +85,19 @@ try {
   await go('#/admin');
   await page.waitForSelector('[data-screen="admin"]');
   if (!(await page.$('#import-clear'))) await page.click('[data-act="admin-tab"][data-tab="data"]');
+  // Second phone: the team file puts the same customers on it.
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#team-file-download')]);
+  const teamPath = path.join(os.tmpdir(), `team-${Date.now()}.json`);
+  await dl.saveAs(teamPath);
+  const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const pb = await ctxB.newPage();
+  pb.on('pageerror', (e) => errors.push(`phone B: ${e.message}`));
+  await pb.goto(`${BASE}?industry=building&country=US&persona=rep#/more`);
+  await pb.waitForSelector('#team-file');
+  await pb.setInputFiles('#team-file', teamPath);
+  await pb.waitForSelector('[data-screen="today"]');
+  ok(/150 customers/.test(await pb.innerText('#import-band')) && (await pb.$eval('.acc-row', (a) => a.dataset.account)) === id, 'team file gives a second phone the same customers and day');
+  await ctxB.close();
   await page.click('#import-clear');
   await go('#/today');
   await page.waitForSelector('[data-screen="today"]');

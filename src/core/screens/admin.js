@@ -5,12 +5,31 @@ import { esc, icon, pill } from '../ui.js';
 import { AGENTS } from '../../data/generate.js';
 import { CHANNELS, RTM_ARCHETYPES } from '../channels.js';
 import { supplyTag } from '../rep/insights.js';
+import { loadSettings, saveSettings, validEmail, downloadText } from '../data/pilot-settings.js';
+import { teamFileText } from '../data/team-file.js';
 import { normaliseImport, TEMPLATES } from '../data/import.js';
 import { saveImport, clearImport, activeImport, loadImport } from '../data/import-cache.js';
 
 const csvHref = (text) => `data:text/csv;charset=utf-8,${encodeURIComponent(text)}`;
 
 /** The "Your data" tab: load a customer's own customers and orders. Files are read in the browser only. */
+/** Goal, growth and where {orders} are emailed. Stored in this browser; the team file carries them to every phone. */
+function pilotSettingsCard(ctx) {
+  const { t, data, fmt } = ctx;
+  const S = loadSettings();
+  const tr = data.territory;
+  const src = { admin: t('set here'), lastYear: t('same month last year in the file'), average: t('average month in the file') }[tr.goalSource] || '';
+  return `<section class="card" id="pilot-settings"><h2>${esc(t('Pilot settings'))}</h2>
+    <div class="form-grid">
+      <label>${esc(t('Month goal (leave empty to use the file)'))}<input class="input" type="number" min="0" step="100" id="set-goal" value="${S.goal ? Number(S.goal) : ''}" data-change="set-goal" placeholder="${esc(fmt.money(tr.target))}"></label>
+      <label>${esc(t('Growth on the file goal (%)'))}<input class="input" type="number" min="-50" max="100" id="set-growth" value="${Number(S.growthPct) || 0}" data-change="set-growth"></label>
+      <label>${esc(t('Branch email for {orders}'))}<input class="input" type="email" id="set-email" value="${esc(S.orderEmail || '')}" data-change="set-email" placeholder="orders@your-branch.example"></label>
+    </div>
+    <p class="small muted">${esc(t('This month\'s goal: {goal}, from the {src}. {Orders} a {rep} submits are emailed to the branch address, or downloaded as a file. Nothing goes into your ERP automatically.', { goal: fmt.money(tr.target), src }))}</p>
+    ${ctx.ui?.settingsNote ? `<p class="small warn-text">${esc(ctx.ui.settingsNote)}</p>` : ''}
+  </section>`;
+}
+
 function dataTab(ctx, app) {
   const { t, fmt, data } = ctx;
   const draft = ctx.ui?.importDraft || {};
@@ -21,8 +40,14 @@ function dataTab(ctx, app) {
   const status = current
     ? `<section class="card import-status ok" id="import-status"><h2>${esc(t('Using your data'))}</h2>
         <p>${esc(t('{n} {accounts} and {lines} {order} lines, loaded {when}. Latest {order}: {asof}.', { n: current.stats.customers, lines: current.stats.orderLines, when: fmt.dateShort(new Date(current.savedAt)), asof: current.stats.asOf ? fmt.dateShort(new Date(current.stats.asOf)) : '-' }))}</p>
-        <p class="small muted">${esc(t('Sales, potential, tiers, the day plan and {order} drafts now come from this file. Contact hours, KPIs and team figures stay sample data until those files are added.'))}</p>
-        <div class="btn-row"><a class="btn secondary sm" href="#/today">${esc(t('See Today'))}</a><button class="btn secondary sm" data-act="import-clear" id="import-clear">${esc(t('Back to sample data'))}</button></div></section>`
+        <p class="small muted">${esc(t('Sales, potential, tiers, the day plan, the money map and {order} drafts come from this file. Where the file is silent (contact names, opening hours, map positions) the app says so instead of guessing.'))}</p>
+        <div class="btn-row"><a class="btn secondary sm" href="#/money">${esc(t('See the money map'))}</a><a class="btn secondary sm" href="#/today">${esc(t('See Today'))}</a><button class="btn secondary sm" data-act="import-clear" id="import-clear">${esc(t('Back to sample data'))}</button></div></section>
+      ${pilotSettingsCard(ctx)}
+      <section class="card" id="team-share"><h2>${esc(t('Put the same data on every phone'))}</h2>
+        <p class="small">${esc(t('There is no server yet. Download the team file and send it to each {rep} the way you share files today. On their phone they open More, then Set up this phone, and pick the file. Everyone then sees the same {accounts}.'))}</p>
+        <p class="small muted">${esc(t('The file holds your {accounts} and {orders}. Send it only to people allowed to see them, and delete it when the pilot ends.'))}</p>
+        <button class="btn secondary sm" data-act="team-file-download" id="team-file-download">${icon('note', 16)} ${esc(t('Download the team file'))}</button>
+      </section>`
     : `<section class="card import-status" id="import-status"><h2>${esc(t('Using sample data'))}</h2>
         <p class="small muted">${esc(other ? t('A saved import exists for another industry or country. Switch to it in Setup, or load new files here.') : t('Load two exports from your ERP or CRM to see your own {accounts}, sales and day plan.'))}</p></section>`;
   const report = r ? `<section class="card" id="import-report"><h2>${esc(r.errors.length ? t('Fix these first') : t('Ready to load'))}</h2>
@@ -142,7 +167,22 @@ export const actions = {
     app.cache?.clear();
     ctx.m.logAudit(ctx.data.admin?.name || 'Admin', `Loaded own data: ${d.result.report.stats.customers} customers, ${d.result.report.stats.orderLines} order lines`);
     ctx.ui.importDraft = saved.ok ? {} : { saveNote: saved.reason };
-    api.navigate('#/today');
+    api.navigate(['admin', 'manager', 'exec'].includes(ctx.persona) ? '#/money' : '#/today');
+    return false;
+  },
+  'set-goal': ({ ctx, el }) => { const v = Math.round(Number(el?.value) || 0); saveSettings({ goal: v > 0 ? v : null }); },
+  'set-growth': ({ el }) => { saveSettings({ growthPct: Math.max(-50, Math.min(100, Math.round(Number(el?.value) || 0))) }); },
+  'set-email': ({ ctx, el }) => {
+    const v = String(el?.value || '').trim();
+    if (v && !validEmail(v)) { (ctx.ui ||= {}).settingsNote = ctx.t('That email address does not look right.'); return; }
+    (ctx.ui ||= {}).settingsNote = '';
+    saveSettings({ orderEmail: v });
+  },
+  'team-file-download': ({ ctx, app }) => {
+    const rec = activeImport(app.config.industryId, app.config.countryId);
+    if (!rec) return false;
+    downloadText(`team-file-${new Date().toISOString().slice(0, 10)}.json`, teamFileText(rec, loadSettings()), 'application/json');
+    ctx.m.logAudit(ctx.data.admin?.name || 'Admin', ctx.t('Downloaded the team file'));
     return false;
   },
   'import-clear': ({ app, api }) => { clearImport(); app.cache?.clear(); api.render(); return false; },

@@ -4,8 +4,12 @@
 //   potential = the 75th percentile of current sales among customers in the same segment,
 //               or current plus 15% for customers already above it (an assumption, shown as such)
 //   score     = rank of potential within the file, 34 to 97, so tiers follow the same thresholds as sample data
-//   last visit = the later of the last visit date and the last order date, counted back from the as-of date
-// Order drafts reuse the customer's own recent products when product names match the pack's catalogue.
+//   last contact = the later of the last visit date (if the file has one) and the last order date; the screens say which
+// Order drafts reuse the customer's own recent products, at the price they last paid, when names match the catalogue.
+// Nothing about a customer is invented: no contact names or roles, no KPIs, no opening hours. Where the file is
+// silent, the account says so (contactKnown, hoursKnown, geoEstimated, lastSeen) and the screens show that.
+
+import { fileStats } from '../core/data/data-actions.js';
 
 const DAY = 86400000;
 const KEY = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -45,7 +49,7 @@ export function buildImportedAccounts(industry, country, imported, { rng, person
     const want = KEY(c.segment);
     if (want) {
       const hit = industry.segments.find((s) => KEY(s.id) === want || KEY(s.name) === want || s.types.some((t) => KEY(t.type) === want));
-      if (hit) return hit;
+      if (hit) return { ...hit, fromFile: true };
     }
     // No usable segment: the one whose typical annual value is closest to this customer's sales.
     return industry.segments.slice().sort((x, y) => {
@@ -68,7 +72,11 @@ export function buildImportedAccounts(industry, country, imported, { rng, person
     const grouped = Object.values(ordersById).sort((a, b) => b.date - a.date);
     const lastOrder = grouped[0]?.date || null;
     const last = [lastOrder, c.lastVisit].filter(Boolean).sort((a, b) => b - a)[0] || null;
-    return { c, current, grouped, lastOrder, last, seg: segOf(c, current) };
+    const lastSeen = !last ? 'none' : c.lastVisit && +c.lastVisit >= +(lastOrder || 0) ? 'visit' : 'order';
+    // Spend per product over the last year, for peer comparisons.
+    const spend = {};
+    for (const o of list) if (+o.date > yearAgo && o.product) spend[o.product] = (spend[o.product] || 0) + o.value;
+    return { c, current, grouped, lastOrder, last, lastSeen, spend, file: fileStats(grouped, asOf), seg: segOf(c, current) };
   });
 
   // Pass 2: potential from segment peers, score from rank.
@@ -78,6 +86,19 @@ export function buildImportedAccounts(industry, country, imported, { rng, person
   for (const r of rows) {
     const p75 = quantile(bySeg[r.seg.id], 0.75);
     r.potential = Math.max(r.current * 1.15, p75, 1);
+  }
+  // Product take-up among customers in the same segment: how many buy it and what a buyer spends in a month.
+  const peers = {};
+  for (const [segId, list] of Object.entries(rows.reduce((m, r) => ((m[r.seg.id] ||= []).push(r), m), {}))) {
+    const by = {};
+    for (const r of list) for (const [name, v] of Object.entries(r.spend)) (by[name] ||= []).push(v);
+    const monthly = (xs) => quantile(xs.slice().sort((a, b) => a - b), 0.5) / 12;
+    const all = list.map((r) => r.current).filter((v) => v > 0);
+    peers[segId] = {
+      total: list.length,
+      monthlyAll: all.length ? monthly(all) : 0,
+      products: Object.entries(by).map(([name, xs]) => ({ name, buyers: xs.length, monthly: monthly(xs) })).sort((a, b) => b.buyers - a.buyers),
+    };
   }
   const ranked = rows.slice().sort((a, b) => a.potential - b.potential);
   ranked.forEach((r, i) => { r.score = Math.round(34 + (63 * (ranked.length === 1 ? 1 : i / (ranked.length - 1)))); });
@@ -92,31 +113,37 @@ export function buildImportedAccounts(industry, country, imported, { rng, person
   const accounts = rows.map((r) => {
     const { c, seg } = r;
     const type = seg.types.find((t) => KEY(t.type) === KEY(c.segment)) || seg.types[0];
-    const roleDef = typeof seg.roles[0] === 'string' ? { role: seg.roles[0] } : seg.roles[0];
-    const p = person();
+    // No name in the file: a role word, never an invented person. firstName() keeps "the ..." whole.
     const contacts = [{
-      name: c.contactName || p.name, role: c.contactRole || roleDef.role, primary: true,
-      phone: c.phone || '', preference: '', lastContactDays: r.last ? Math.max(0, Math.round((+asOf - +r.last) / DAY)) : 60,
+      name: c.contactName || `the ${industry.vocab?.contact || 'contact'}`, role: c.contactRole || '', primary: true,
+      phone: c.phone || '', preference: '', lastContactDays: r.last ? Math.max(0, Math.round((+asOf - +r.last) / DAY)) : null,
       fromFile: !!c.contactName,
     }];
     const kpis = {};
-    for (const k of industry.kpis) if (!k.segments || k.segments.includes(seg.id)) kpis[k.id] = rng.int(k.range[0], k.range[1]);
     const lastVisitDays = r.last ? Math.max(0, Math.round((+asOf - +r.last) / DAY)) : 90;
-    const hours = [c.opens ?? seg.hours[0], c.closes ?? seg.hours[1]];
-    if (hours[1] <= hours[0]) { hours[0] = seg.hours[0]; hours[1] = seg.hours[1]; }
+    // Hours from the file; otherwise the segment's usual hours, used only to plan the route and labelled as assumed.
+    const hoursKnown = c.opens != null && c.closes != null && c.closes > c.opens;
+    const hours = hoursKnown ? [c.opens, c.closes] : [seg.hours[0], seg.hours[1]];
     // Deterministic offset for customers with no map position, so routes are stable between reloads.
     const geo = c.geo || { lat: city.lat + rng.float(-0.06, 0.06), lng: city.lng + rng.float(-0.07, 0.07) };
     const orderHistory = r.grouped.slice(0, 3).map((g) => ({ daysAgo: Math.max(0, Math.round((+asOf - +g.date) / DAY)), total: Math.round(g.total), lines: g.lines }));
-    while (orderHistory.length < 3) orderHistory.push({ daysAgo: (orderHistory.at(-1)?.daysAgo ?? lastVisitDays) + 30, total: 0, lines: 0 });
+    while (orderHistory.length < 3) orderHistory.push({ daysAgo: (orderHistory.at(-1)?.daysAgo ?? lastVisitDays) + 30, total: 0, lines: 0, none: true });
     // Products the customer actually ordered recently, mapped to the pack catalogue where names match.
     const recent = r.grouped.slice(0, 3).flatMap((g) => g.items);
     const qtyBy = {};
     for (const it of recent) {
       const o = matchOffering(it.product);
       if (!o) continue;
-      (qtyBy[o.id] ||= []).push(it.quantity || 1);
+      (qtyBy[o.id] ||= []).push(it);
     }
-    const importedLines = Object.entries(qtyBy).map(([offeringId, q]) => ({ offeringId, avg: Math.max(1, Math.round(q.reduce((s, x) => s + x, 0) / q.length)) }));
+    const importedLines = Object.entries(qtyBy).map(([offeringId, its]) => {
+      const q = its.map((it) => it.quantity || 1);
+      const priced = its.filter((it) => it.quantity > 0 && it.value > 0);
+      const unit = priced.length ? priced.reduce((s, it) => s + it.value, 0) / priced.reduce((s, it) => s + it.quantity, 0) : null;
+      // Average per {order} across the last three (an {order} without the product counts as zero).
+      const nOrders = Math.max(1, Math.min(3, r.grouped.length));
+      return { offeringId, avg: Math.max(1, Math.round(q.reduce((s, x) => s + x, 0) / nOrders)), filePrice: unit == null ? null : Math.round(unit * 100) / 100 };
+    });
     const potential = nice(r.potential);
     const current = Math.round(r.current);
     return {
@@ -125,7 +152,9 @@ export function buildImportedAccounts(industry, country, imported, { rng, person
       address: c.address || c.city || '',
       hours, score: r.score, tier: r.score >= 75 ? 'A' : r.score >= 52 ? 'B' : 'C',
       potential, current, whiteSpace: Math.max(0, potential - current),
-      lastVisitDays, contacts, kpis,
+      segmentFromFile: !!r.seg.fromFile,
+      lastVisitDays, lastSeen: r.lastSeen, contacts, kpis, hoursKnown, contactKnown: !!c.contactName,
+      file: r.file, peer: peers[seg.id],
       visitMinutes: Math.round((seg.visitMinutes[0] + seg.visitMinutes[1]) / 2),
       history: r.lastOrder ? [{ daysAgo: Math.round((+asOf - +r.lastOrder) / DAY), note: 'Last {order} on file: {amount}.', vars: { amount: fmt ? fmt.money(Math.round(r.grouped[0].total)) : String(Math.round(r.grouped[0].total)) } }] : [{ daysAgo: lastVisitDays, note: 'No {orders} on file yet.', vars: {} }],
       orderHistory, importedLines, fromImport: true,
@@ -134,11 +163,13 @@ export function buildImportedAccounts(industry, country, imported, { rng, person
   accounts.sort((a, b) => b.score - a.score);
 
   const matched = accounts.filter((a) => a.importedLines.length).length;
+  const monthly = {};
+  for (const o of orders) { const k = `${o.date.getFullYear()}-${o.date.getMonth()}`; monthly[k] = (monthly[k] || 0) + o.value; }
   return {
     accounts,
     meta: {
       asOf, customers: customers.length, orderLines: orders.length,
-      withGeo: customers.filter((c) => c.geo).length, productMatched: matched,
+      withGeo: customers.filter((c) => c.geo).length, productMatched: matched, monthly,
       daysOld: Math.max(0, Math.round((+today - +asOf) / DAY)),
     },
   };

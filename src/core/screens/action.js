@@ -2,6 +2,7 @@
 // talking points, guardrail, typed evidence, and the outcome (done, or not done with a reason).
 
 import { esc, icon, pill, confBadge, AGENT_LABEL, EVIDENCE } from '../ui.js';
+import { actionDef } from '../data/data-actions.js';
 
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 
@@ -40,7 +41,7 @@ export function render(ctx, [id]) {
   if (!it || it.kind !== 'action') {
     return `<a class="back" href="#/today">${icon('back', 18)} Today</a><div class="empty">${esc(t('This action is not on today\'s plan.'))}</div>`;
   }
-  const def = industry.actions.find((x) => x.id === it.defId);
+  const def = actionDef(industry, it.defId);
   const a = data.byId[it.accountId];
   const v = it.vars;
   const out = m.outcome(it.id);

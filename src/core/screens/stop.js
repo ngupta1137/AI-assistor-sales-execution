@@ -5,7 +5,7 @@ import { esc, icon, pill, initials } from '../ui.js';
 import { signals } from '../execution/model.js';
 import { wording } from '../wording.js';
 import {
-  todayStops, contactWindow, topTasks, otherTasks, taskLabel, talkFor, dealFor, repOf, repState, supplyTag, firstName, lowerFirst,
+  todayStops, contactWindow, topTasks, otherTasks, taskLabel, talkFor, dealFor, repOf, repState, supplyTag, firstName, lowerFirst, fileTrend,
 } from '../rep/insights.js';
 
 export function render(ctx, [accountId]) {
@@ -28,7 +28,9 @@ export function render(ctx, [accountId]) {
   const lastDate = new Date(fmt.today.getTime() - lastDays * 864e5);
   const pains = top.map((x) => t(x.saw, x.vars)).slice(0, 3);
   const last = a.history[0];
-  const tag = supplyTag(ctx);
+  const tag = a.fromImport ? '' : supplyTag(ctx);
+  const imp = !!a.fromImport;
+  const directions = imp && a.geoEstimated ? `geo:0,0?q=${encodeURIComponent(a.address || a.name)}` : `geo:${a.geo.lat.toFixed(5)},${a.geo.lng.toFixed(5)}`;
   const other = c.preference ? t(c.preference) : '';
   const phone = (c.phone || '').replace(/[^\d+]/g, '');
   const pendingAll = m.counts(a.id).pending;
@@ -46,27 +48,30 @@ export function render(ctx, [accountId]) {
   <section class="stop-head">
     <span class="eyebrow accent-text">${stop ? esc(t('Stop {n} of {total} · {time}', { n: idx + 1, total: stops.length, time: fmt.time(stop.start) })) : esc(t('Not on today\'s route'))}</span>
     <h1>${esc(a.name)}</h1>
-    <p class="head-meta">${esc(a.address || a.area)} · ${esc(t(a.type))} · ${esc(t('Tier {tier}', { tier: a.tier }))}${tag ? ` · ${esc(t(tag))}` : ''}</p>
+    <p class="head-meta">${esc(a.address || a.area)}${imp && !a.segmentFromFile ? '' : ` · ${esc(t(a.type))}`} · ${esc(t('Tier {tier}', { tier: a.tier }))}${tag ? ` · ${esc(t(tag))}` : ''}</p>
     <div class="btn-row two">
-      <a class="btn primary" href="geo:${a.geo.lat.toFixed(5)},${a.geo.lng.toFixed(5)}">${esc(t('Directions'))}${stop ? ` <small>${esc(t('{n} min', { n: stop.travelMin }))}</small>` : ''}</a>
+      <a class="btn primary" href="${esc(directions)}">${esc(t('Directions'))}${stop ? ` <small>${esc(t('{n} min', { n: stop.travelMin }))}</small>` : ''}</a>
       ${phone ? `<a class="btn secondary" href="sms:${esc(phone)}">${esc(t('Text {name}', { name: firstName(c.name) }))}</a>` : ''}
     </div>
   </section>
 
   <section class="card contact-card" id="contact">
     <span class="avatar lg" aria-hidden="true">${esc(initials(c.name))}</span>
-    <div><b>${esc(c.name)} · ${esc(t(c.role))}</b>
-      <p>${esc(w.known === false ? t('Open from {start} to {end}.', { start: fmt.time(w.start), end: fmt.time(w.end) }) : t('Usually in from {start} to {end}.', { start: fmt.time(w.start), end: fmt.time(w.end) }))}</p>
+    <div><b>${imp && !a.contactKnown ? esc(t('No contact name in your file')) : `${esc(c.name)}${c.role ? ` · ${esc(t(c.role))}` : ''}`}</b>
+      <p>${esc(imp && !w.hoursKnown ? t('Opening hours are not in your file. The route assumes {start} to {end}.', { start: fmt.time(w.start), end: fmt.time(w.end) }) : w.known === false ? t('Open from {start} to {end}.', { start: fmt.time(w.start), end: fmt.time(w.end) }) : t('Usually in from {start} to {end}.', { start: fmt.time(w.start), end: fmt.time(w.end) }))}</p>
       ${other ? `<p class="muted">${esc(other)}.</p>` : ''}</div>
   </section>
 
   <div class="stat-tiles">
     <div><b class="tnum money">${esc(fmt.moneyShort(bought))}</b><small>${esc(t('bought from us, last 4 weeks'))}</small></div>
-    <div><b class="tnum ${sg.trend > 5 ? 'good-text' : sg.trend < -5 ? 'bad-text' : ''}">${sg.trend > 0 ? esc(t('Up {pct}%', { pct: sg.trend })) : sg.trend < 0 ? esc(t('Down {pct}%', { pct: -sg.trend })) : esc(t('Flat'))}</b><small>${esc(t('across the last three {orders}'))}</small></div>
-    <div><b class="tnum">${lastDays === 0 ? esc(t('Today')) : esc(fmt.dateShort(lastDate))}</b><small>${esc(t('your last {visit}'))}</small></div>
+    ${imp ? (fileTrend(a) == null ? `<div><b class="tnum">${esc(t('Not enough history'))}</b><small>${esc(t('{n} {orders} in your file', { n: a.file?.orderCount || 0 }))}</small></div>`
+      : `<div><b class="tnum ${fileTrend(a) > 5 ? 'good-text' : fileTrend(a) < -5 ? 'bad-text' : ''}">${fileTrend(a) > 0 ? esc(t('Up {pct}%', { pct: fileTrend(a) })) : fileTrend(a) < 0 ? esc(t('Down {pct}%', { pct: -fileTrend(a) })) : esc(t('Flat'))}</b><small>${esc(t('last 90 days against the 90 before'))}</small></div>`)
+    : `<div><b class="tnum ${sg.trend > 5 ? 'good-text' : sg.trend < -5 ? 'bad-text' : ''}">${sg.trend > 0 ? esc(t('Up {pct}%', { pct: sg.trend })) : sg.trend < 0 ? esc(t('Down {pct}%', { pct: -sg.trend })) : esc(t('Flat'))}</b><small>${esc(t('across the last three {orders}'))}</small></div>`}
+    ${imp && a.lastSeen === 'none' ? `<div><b class="tnum">${esc(t('None'))}</b><small>${esc(t('nothing on file yet'))}</small></div>`
+    : `<div><b class="tnum">${lastDays === 0 ? esc(t('Today')) : esc(fmt.dateShort(lastDate))}</b><small>${esc(imp && a.lastSeen === 'order' && !m.visitDone(a.id) ? t('last {order} in your file') : t('your last {visit}'))}</small></div>`}
   </div>
 
-  ${pains.length ? `<section class="card" id="bugging"><h2>${esc(a.fromImport ? t('Worth asking {name} about', { name: firstName(c.name) }) : t("What's bugging {name}", { name: firstName(c.name) }))}</h2>${a.fromImport ? `<p class="small muted">${esc(t('Ideas from the playbook for this kind of {account}, not facts from your data.'))}</p>` : ''}<ul class="dot-list">${pains.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></section>` : ''}
+  ${pains.length ? `<section class="card" id="bugging"><h2>${esc(imp ? t('What your file shows') : t("What's bugging {name}", { name: firstName(c.name) }))}</h2><ul class="dot-list">${pains.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></section>` : ''}
   ${stepper}
 
   ${top.length ? `<section class="card" id="do-today"><h2>${esc(t('What to do'))}</h2>
@@ -76,14 +81,14 @@ export function render(ctx, [accountId]) {
 
   <section class="card" id="good-to-know"><h2>${esc(t('Good to know'))}</h2>
     <dl class="kv">
-      ${last ? `<div><dt>${esc(t('Last {visit}'))}</dt><dd>${esc(t(last.note, last.vars))}</dd></div>` : ''}
-      ${W.physical ? `<div><dt>${esc(t(W.slot))}</dt><dd>${esc(t('{Orders} sent before the {cutoff} make the next {runner}.', { cutoff: lowerFirst(t(W.cutoff)), runner: lowerFirst(t(W.runner)) }))}</dd></div>` : ''}
-      <div><dt>${esc(t('Style'))}</dt><dd>${esc(t(industry.segments.find((s) => s.id === a.segmentId)?.style || ''))}</dd></div>
+      ${last ? `<div><dt>${esc(imp ? t('Last {order}') : t('Last {visit}'))}</dt><dd>${esc(t(last.note, last.vars))}</dd></div>` : ''}
+      ${W.physical && !imp ? `<div><dt>${esc(t(W.slot))}</dt><dd>${esc(t('{Orders} sent before the {cutoff} make the next {runner}.', { cutoff: lowerFirst(t(W.cutoff)), runner: lowerFirst(t(W.runner)) }))}</dd></div>` : ''}
+      ${imp && !a.segmentFromFile ? '' : `<div><dt>${esc(t('Style'))}</dt><dd>${esc(t(industry.segments.find((s) => s.id === a.segmentId)?.style || ''))}</dd></div>`}
     </dl>
   </section>
 
   <p class="small"><a href="#/brief/${a.id}" id="full-review">${esc(t('See all {n} suggestions and decide each one', { n: m.briefItems(a.id).length }))}</a>${pendingAll ? ` · ${esc(t('{n} not decided', { n: pendingAll }))}` : ''} · <a href="#/account/${a.id}">${esc(t('{Account} 360'))}</a></p>
-  <p class="foot-note">${esc(t('Contact hours and deal stages are sample data.'))}</p>
+  <p class="foot-note">${esc(imp ? t('From your file, as of {date}. Money amounts on suggestions are estimates; tap a suggestion to see how each is worked out.', { date: fmt.dateShort(data.imported.asOf) }) : t('Contact hours and deal stages are sample data.'))}</p>
   <div class="sticky-actions one">${done ? `<a class="btn secondary block" href="#/wrap/${a.id}">${esc(t('{Visit} done. See the wrap-up'))}</a>` : `<button class="btn primary block lg" data-act="start-visit" data-id="${a.id}" id="start-visit">${esc(t("I'm here. Start the {visit}"))}</button>`}</div>`;
 }
 

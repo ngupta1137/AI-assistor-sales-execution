@@ -5,7 +5,7 @@ import { esc, icon, pill, bar, kpiValue, AGENT_LABEL } from '../ui.js';
 import { wording } from '../wording.js';
 import { monthProgress } from '../../data/generate.js';
 import { fieldNotices } from '../execution/views.js';
-import { goal, todayStops, headsUps, stopLine, routeReason, taskLabel, lowerFirst } from '../rep/insights.js';
+import { goal, todayStops, headsUps, stopLine, routeReason, taskLabel, lowerFirst, goalSource } from '../rep/insights.js';
 
 function greeting() {
   const h = new Date().getHours();
@@ -90,7 +90,7 @@ export function render(ctx) {
     <div class="stat-row goal-row"><b class="goal-big tnum">${esc(fmt.moneyShort(G.achieved))}</b><span class="goal-of tnum">${esc(t('of {target}', { target: fmt.moneyShort(G.target) }))}</span></div>
     <div class="goal-bar" role="img" aria-label="${esc(t('{pct}% of goal, today could add {add} points', { pct: G.pct, add: addPct }))}"><span class="goal-fill" style="width:${goalPct}%"></span><span class="goal-today" style="width:${addPct}%"></span>${G.workDone ? `<span class="goal-pace" style="left:${Math.min(100, G.expected)}%"></span>` : ''}</div>
     <p class="goal-line">${G.todayAdds ? t('A full day today takes you to <b>{pct}%</b>. That is <b class="money">{value}</b> across {n} {accounts}.', { pct: G.pctIfAll, value: fmt.moneyShort(G.todayAdds), n: G.stops }) : esc(t('Every {visit} today is done.'))}</p>
-    <p class="small muted">${esc(G.workDone ? t('Pace mark: {exp}% by today, {done} of {total} work days gone. Month to date is sample data. Today is an estimate until {orders} are booked.', { exp: G.expected, done: G.workDone, total: G.workTotal }) : t('First work day of {month}, so pace starts tomorrow. Month to date is sample data. Today is an estimate until {orders} are booked.', { month: G.monthName }))}</p>
+    <p class="small muted">${esc(G.workDone ? t('Pace mark: {exp}% by today, {done} of {total} work days gone.', { exp: G.expected, done: G.workDone, total: G.workTotal }) : t('First work day of {month}, so pace starts tomorrow.', { month: G.monthName }))} ${esc(goalSource(ctx))} ${esc(t('Today is an estimate until {orders} are booked.'))}</p>
   </section>`;
 
   const headsHtml = heads.length ? `<section class="heads" id="heads-up">
@@ -133,7 +133,7 @@ export function render(ctx) {
     ${wide ? askBox : ''}
   </section>
   ${wide ? `<div class="adaptive-grid today-grid"><div class="grid-primary">${goalCard}${stopsHtml}</div><div class="grid-secondary">${nextCard}${headsHtml}</div></div>` : `${goalCard}${headsHtml}${stopsHtml}`}
-  <p class="foot-note">${esc(t('Sample data for {industry}. Every figure comes from this demo territory.', { industry: industry.name }))}</p>`;
+  <p class="foot-note">${esc(data.imported ? t('Your {accounts} and {orders} from your file, as of {date}. Suggestion amounts are estimates worked out from that file.', { date: fmt.dateShort(data.imported.asOf) }) : t('Sample data for {industry}. Every figure comes from this demo territory.', { industry: industry.name }))}</p>`;
 }
 
 function adhocSheet(ctx, unplanned) {

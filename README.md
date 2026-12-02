@@ -72,7 +72,11 @@ Load a customer's own export instead of sample data: open the app as `persona=ad
 - Orders file needs `customer_id`, `date`, `value` (one row per line); helpful: order_id, product, quantity. Twelve months or more works best.
 - Fictional demo files in ERP style: `node scripts/make-sample-import.mjs` writes `samples/fictional-building-us-*.csv` (use with `industry=building&country=US`).
 - Works offline once loaded: the service worker caches the app (network first, per-build cache) and decisions are saved in the browser for the day.
-- Tests: `node tests/import-unit.mjs` and `node tests/import-e2e.mjs`.
+- Nothing is invented on real data: where the file is silent (contact names, opening hours, map positions, visit dates) the app says so. Suggestions come from the file (gone quiet, due to order, buying less, products similar customers buy), each with how it is worked out.
+- **Money map** (`#/money`, leads and admins): every flag in the file, then **Save today's flags** with a holdout share and a success bar. Load the next orders export later and each saved flag is checked against what was actually ordered.
+- **Pilot settings** (Admin > Your data): month goal or growth %, the branch email for orders. **Team file**: download it and send it to each rep; they pick it in More > This phone. No server yet.
+- Orders are not sent to an ERP. A submitted order is emailed to the branch or downloaded as CSV.
+- Tests: `node tests/import-unit.mjs`, `node tests/pilot-unit.mjs` and `node tests/import-e2e.mjs`.
 
 ## URL patterns
 
@@ -88,7 +92,7 @@ Load a customer's own export instead of sample data: open the app as `persona=ad
 - **Industries:** `cpg`, `pharma`, `meddevices`, `beverages`, `building` (also `paints`), `agri`, `telecom`, `electronics`, `autoparts`, `finserv` (also `fs`), `foodservice`, `industrial`, `apparel`, `energy`, `insurance`, `animalhealth`, `hygiene`, `logistics`, `lastmile` (also `parcel`, `delivery`), `education`, `packaging`.
 - **Countries:** `US`, `UK` (also `GB`), `DE`, `FR`, `AU`, `NZ`, `IN`, `BR`, `ID`, `MX`, `AE` (also `UAE`). Case does not matter. ANZ is two packs, `AU` and `NZ`, because the two have different currencies, holidays and cities.
 - **Personas:** `rep`, `manager`, `admin`.
-- **Hash routes (rep front door):** `#/today`, `#/stop/<id>`, `#/visit/<id>`, `#/wrap/<id>`, `#/load`, `#/numbers`, `#/more`, `#/accounts`, `#/pipeline`, `#/products`, `#/competitors`, `#/spot/<id>`, `#/team`, `#/reports`, `#/cover`, `#/admin`, `#/why`.
+- **Hash routes (rep front door):** `#/today`, `#/stop/<id>`, `#/visit/<id>`, `#/wrap/<id>`, `#/load`, `#/numbers`, `#/more`, `#/accounts`, `#/pipeline`, `#/products`, `#/competitors`, `#/spot/<id>`, `#/team`, `#/reports`, `#/cover`, `#/admin`, `#/why`, `#/money`.
 - **Hash routes (detail and governance):** `#/today`, `#/brief/<id>`, `#/account/<id>`, `#/action/<actionId>`, `#/order/<id>`, `#/complete/<id>`, `#/route`, `#/ask`, `#/manager`, `#/agents`, `#/config`, `#/problems`, `#/setup`.
 - An unknown industry or country opens the setup screen with a short note. It does not show an error.
 - Any accent colour is darkened until white text on it reaches 4.5:1 contrast.

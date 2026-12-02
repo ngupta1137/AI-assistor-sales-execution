@@ -61,8 +61,9 @@ for (const [ind, ctry] of [['building', 'US'], ['pharma', 'IN'], ['agri', 'BR'],
   ok(d.planned.length >= 4 && d.planned.length <= 8, `${ind}x${ctry}: a day plan of 4 to 8 stops (got ${d.planned.length})`);
   ok(d.accounts.every((a) => a.potential >= a.current && a.whiteSpace >= 0), `${ind}x${ctry}: potential never below current`);
   ok(d.accounts.every((a) => ['A', 'B', 'C'].includes(a.tier)), `${ind}x${ctry}: tiers`);
-  // A quarter of the gap, allowing for rounding to a tidy figure; tiny gaps use a 10% floor of the playbook value.
-  ok(d.planned.every((p) => { const ws = d.byId[p.accountId].whiteSpace; return ws < 2000 || p.actions.every((x) => x.value <= (ws / 4) * 1.05); }), `${ind}x${ctry}: action values capped by the gap`);
+  // Every suggestion on real data comes from the file (data actions), never from the pack's playbook.
+  ok(d.planned.every((p) => p.actions.every((x) => /^d-/.test(x.defId) && x.fromData)), `${ind}x${ctry}: actions come from the file`);
+  ok(d.accounts.every((a) => Object.keys(a.kpis).length === 0), `${ind}x${ctry}: no invented KPIs`);
   ok(d.imported && d.imported.customers === 150, `${ind}x${ctry}: import meta`);
 }
 const b = generate(INDUSTRIES.find((x) => x.id === 'building'), COUNTRIES.find((x) => x.id === 'US'), { fmt: createFormat(COUNTRIES.find((x) => x.id === 'US')), imported: { ...n, id: 'unit' } });

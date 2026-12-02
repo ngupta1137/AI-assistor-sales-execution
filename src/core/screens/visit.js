@@ -59,7 +59,7 @@ export function render(ctx, [accountId]) {
   <ol class="task-list">${tasks.filter((x) => x !== now && !status(x)).map(row).join('')}</ol>
   ${ctx.ui?.noteOpen ? `<section class="card" id="voice-note"><label class="small" for="visit-note"><b>${esc(t('Note'))}</b> ${esc(t('Type it, or use the microphone on your keyboard.'))}</label>
     <textarea id="visit-note" data-change="visit-note" data-id="${a.id}" rows="3">${esc(note)}</textarea></section>` : ''}
-  <p class="foot-note">${esc(t('Values are estimates from the AI. Only booked {orders} count toward your goal.'))}</p>
+  <p class="foot-note">${esc(t('Values are estimates worked out by rules. Only booked {orders} count toward your goal.'))}</p>
   <div class="visit-bar">
     ${R.space ? `<a class="bar-btn" href="#/spot/${a.id}" id="space-check">${icon('camera', 20)}<span>${esc(t('{space} check', { space: R.spaceWord.replace(/^./, (ch) => ch.toUpperCase()) }))}</span></a>` : `<button class="bar-btn" data-act="visit-photo" data-id="${a.id}">${icon('camera', 20)}<span>${esc(t('Photo'))}</span></button>`}
     <button class="bar-btn" data-act="visit-note-open">${icon('note', 20)}<span>${esc(t('Note'))}</span></button>

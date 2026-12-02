@@ -98,7 +98,7 @@ export function render(ctx) {
   const N = 21;
   const uncovered = data.accounts.filter((a) => a.tier === 'A' && m.lastVisitDays(a.id) > N).sort((a, b) => b.potential - a.potential);
   const coverage = uncovered.length ? uncovered.slice(0, 5).map((a) => `<li class="row" style="flex-direction:column;align-items:stretch"><div style="display:flex;align-items:center"><span class="row-main"><b>${esc(a.name)}</b>
-      <small>${esc(t(a.type))} · ${esc(a.area)} · last ${esc(t('{visit}'))} ${m.lastVisitDays(a.id)} days ago</small></span>
+      <small>${a.fromImport && !a.segmentFromFile ? '' : `${esc(t(a.type))} · `}${esc(a.area)} · ${a.fromImport && a.lastSeen === 'order' ? `${esc(t('last {order}'))} ${m.lastVisitDays(a.id)} days ago` : `last ${esc(t('{visit}'))} ${m.lastVisitDays(a.id)} days ago`}</small></span>
       <span class="row-end"><b class="money small">${esc(fmt.moneyShort(a.whiteSpace))}</b><small>white space</small></span></div>
       <div style="margin-top:6px;display:flex;justify-content:flex-end">
         <button class="btn secondary sm" data-act="schedule-gap" data-id="${a.id}" style="min-height:var(--tap)">${icon('route', 14)} Schedule in next cycle</button>
@@ -124,25 +124,33 @@ export function render(ctx) {
   return `
   ${ui?.managerToast ? `<div class="notice good" style="margin-bottom:var(--s3)">${icon('check', 16)}<span>${esc(ui.managerToast)}</span></div>` : ''}
   ${renderWorksCouncilCard(ctx.app || {}, ctx)}
-  ${readinessBanner}
   <section class="page-head">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div>
         <h1>Team today</h1>
-        <p class="small muted">${esc(data.manager.name)} · ${esc(t(data.manager.title))} · ${esc(ctx.ui?.activeDistrict || 'Central Metro')}</p>
+        <p class="small muted">${esc(data.manager.name)} · ${esc(t(data.manager.title))} · ${esc(data.imported ? data.city.name : (ctx.ui?.activeDistrict || 'Central Metro'))}</p>
       </div>
-      <div class="seg-ctl" role="group" aria-label="District profile" style="margin-top:2px">
+      ${data.imported ? '' : `<div class="seg-ctl" role="group" aria-label="District profile" style="margin-top:2px">
         <button class="seg ${(ctx.ui?.activeDistrict || 'Central Metro') === 'Central Metro' ? 'on' : ''}" data-act="set-district" data-d="Central Metro" style="min-height:var(--tap);min-width:var(--tap)">Central Metro</button>
         <button class="seg ${ctx.ui?.activeDistrict === 'North Regional' ? 'on' : ''}" data-act="set-district" data-d="North Regional" style="min-height:var(--tap);min-width:var(--tap)">North Regional</button>
         <button class="seg ${ctx.ui?.activeDistrict === 'South Corridor' ? 'on' : ''}" data-act="set-district" data-d="South Corridor" style="min-height:var(--tap);min-width:var(--tap)">South Corridor</button>
-      </div>
+      </div>`}
     </div>
+  </section>
+  <section id="exceptions">
+    <div class="section-head"><h2>Exception queue</h2>${pill(`${open} open`, open ? 'warn' : 'good')}</div>
+    <p class="small muted lead-sm" style="margin-bottom:8px">${esc(t("Overrides, blocked actions and pending approvals, with the {rep}'s reason. For coaching, not policing."))}</p>
+    <div class="seg-ctl" role="tablist" style="margin-bottom:8px">
+      ${[['all', 'All'], ['manager', `To ${t('{manager}')}`], ['kam', `To ${t('{kam}')}`]].map(([id, label]) => `<button class="seg${filter === id ? ' on' : ''}" data-act="ex-filter" data-id="${id}" role="tab" aria-selected="${filter === id}">${esc(label)}</button>`).join('')}
+    </div>
+    <ul class="group exceptions">${queue}</ul>
+    ${queueRest}
   </section>
   <section class="card tight" id="ai-impact" style="margin-bottom:var(--s4)">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
       <div>
         <h3 style="margin:0">Team pace</h3>
-        <small class="muted">Sample territory data</small>
+        <small class="muted">${data.imported ? esc(t('From your file')) : 'Sample territory data'}</small>
       </div>
       <div class="seg-ctl" role="group" aria-label="District analytics timeframe">
         <button class="seg ${(ctx.ui?.mgrTf || 'monthly') === 'daily' ? 'on' : ''}" data-act="set-mgr-tf" data-tf="daily" style="min-height:var(--tap);min-width:44px;font-size:11px">Daily</button>
@@ -166,13 +174,13 @@ export function render(ctx) {
       const perf = performance(ctx, data.planned, tf, pct);
       return `<div class="facts perf-facts">${perf.facts.map(([k, v, tone]) => `<div><small>${esc(t(k))}</small><b class="tnum${tone ? ` ${tone}-text` : ''}">${esc(v)}</b></div>`).join('')}</div>
         ${perf.bars ? `<div class="perf-bars">${perf.bars.map(([k, v]) => `<div class="stat-row"><span class="small muted">${esc(t(k))}</span><span class="small tnum">${esc(fmt.moneyShort(v))}</span></div>${bar(v, Math.max(...perf.bars.map((b) => b[1])) || 1)}`).join('')}</div>` : spark(perf.points, perf.goal)}
-        <p class="small muted">${esc(t(perf.caption))} · ${esc(t('Sample data'))}</p>`;
+        <p class="small muted">${esc(t(perf.caption))} · ${esc(data.imported ? t('From your file') : t('Sample data'))}</p>`;
     })()}
-    <div class="btn-row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+    ${data.imported ? '' : `<div class="btn-row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
       <button class="btn secondary sm" data-act="open-qbr" style="min-height:var(--tap);flex:1;min-width:140px">${icon('note', 14)} Quarterly review</button>
       <button class="btn secondary sm" data-act="toggle-simulator" style="min-height:var(--tap);flex:1;min-width:140px">${icon('route', 14)} What-if simulator</button>
       <button class="btn secondary sm" data-act="toggle-reassign" style="min-height:var(--tap);flex:1;min-width:140px">${icon('route', 14)} Mid-day re-balance</button>
-    </div>
+    </div>`}
     
     ${ui?.showReassign ? `
     <div id="reassign-sim-box" style="margin-top:12px;padding:12px;background:var(--surface-subtle);border:1px solid var(--line);border-radius:var(--radius-sm)">
@@ -279,15 +287,6 @@ export function render(ctx) {
       <button class="btn good sm" data-act="commit-sim" style="min-height:var(--tap);width:100%;margin-top:10px">${icon('check', 14)} Save scenario for approval</button>
     </div>` : ''}
   </section>
-  <section id="exceptions">
-    <div class="section-head"><h2>Exception queue</h2>${pill(`${open} open`, open ? 'warn' : 'good')}</div>
-    <p class="small muted lead-sm" style="margin-bottom:8px">${esc(t("Overrides, blocked actions and pending approvals, with the {rep}'s reason. For coaching, not policing."))}</p>
-    <div class="seg-ctl" role="tablist" style="margin-bottom:8px">
-      ${[['all', 'All'], ['manager', `To ${t('{manager}')}`], ['kam', `To ${t('{kam}')}`]].map(([id, label]) => `<button class="seg${filter === id ? ' on' : ''}" data-act="ex-filter" data-id="${id}" role="tab" aria-selected="${filter === id}">${esc(label)}</button>`).join('')}
-    </div>
-    <ul class="group exceptions">${queue}</ul>
-    ${queueRest}
-  </section>
   <details class="fold" id="team"><summary>Team<span class="sum-end">${reps.length}</span></summary><ul class="group">${team}</ul>
     <small style="display:block">Estimated opportunity addressed comes from completed actions. It is not booked sales.</small></details>
   <details class="fold" id="coaching"><summary>Coaching prompts</summary>
@@ -296,7 +295,8 @@ export function render(ctx) {
   <details class="fold" id="coverage"><summary>Coverage gaps<span class="sum-end">${uncovered.length} tier A</span></summary>
     <p class="small muted">${esc(t(`High-potential {accounts} not visited in ${N} days. The Visit Planner adds them to the next routes.`))}</p>
     <ul class="group">${coverage}</ul></details>
-  <p class="foot-note">Other reps' figures are generated.</p>
+  ${readinessBanner}
+  <p class="foot-note">${data.imported ? 'Your own figures come from your file. Other reps join when they load the same file and share their day.' : "Other reps' figures are generated."}</p>
   ${ui?.qbrOpen ? `
   <div class="presenter-backdrop" data-act="close-qbr" aria-hidden="true"></div>
   <section class="as-sheet enterprise-modal" role="dialog" aria-modal="true" aria-labelledby="qbr-title" style="height:auto;max-height:88%;overflow-y:auto;z-index:90">

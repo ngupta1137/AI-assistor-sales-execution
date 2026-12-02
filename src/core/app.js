@@ -6,6 +6,7 @@ import { INDUSTRIES, COUNTRIES, findIndustry, findCountry } from '../packs/index
 import { generate } from '../data/generate.js';
 import { getDataProvider } from './data/data-provider.js';
 import { activeImport } from './data/import-cache.js';
+import { loadSettings } from './data/pilot-settings.js';
 import { getTenantManager } from './tenant/tenant-config.js';
 import { getAuthManager } from './auth/auth-manager.js';
 import { createText, esc } from './text.js';
@@ -116,13 +117,14 @@ export function buildContext(industryId, countryId, explicitLang) {
   const channel = app.config?.channel || 'modern';
   const rtm = app.config?.rtm || 'dsd';
   const imported = activeImport(industryId, countryId);
-  const key = `${industryId}|${countryId}|${lang || 'en'}|${channel}|${rtm}|${imported ? imported.id : 'sample'}`;
+  const pilot = imported ? loadSettings() : {};
+  const key = `${industryId}|${countryId}|${lang || 'en'}|${channel}|${rtm}|${imported ? `${imported.id}|${pilot.goal || ''}|${pilot.growthPct || 0}|${pilot.holdoutPct || 0}` : 'sample'}`;
   if (app.cache.has(key)) return app.cache.get(key);
   const industry = findIndustry(industryId);
   const country = findCountry(countryId);
   const t = createText(industry.vocab, country.spelling, lang);
   const fmt = createFormat(country);
-  const data = getDataProvider().loadTerritory(industry, country, { fmt, imported });
+  const data = getDataProvider().loadTerritory(industry, country, { fmt, imported, pilot });
   const rawCtx = { industry, country, t, fmt, data, lang };
   const ctx = getTenantManager().applyTenantOverrides(rawCtx);
   ctx.channel = channel;
@@ -318,6 +320,7 @@ function screenTitleFor(ctx, name) {
     sales: ctx.t('Sales Pipeline'),
     config: ctx.t('Governance Rules'),
     system: ctx.t('System Telemetry'),
+    money: ctx.t('Money map'),
   };
   return titles[name] || ctx.t('Workspace');
 }
@@ -501,8 +504,15 @@ function shell(ctx, name, result) {
     const count = cls === 'side' ? navCount(ctx, id) : '';
     return `<a class="tab${on ? ' on' : ''}" href="${href}" data-nav="${id}"${on ? ' aria-current="page"' : ''}><span class="tab-ic">${icon(ic, 22)}</span><span>${esc(tr(t(label), ctx.lang || 'en'))}</span>${count ? `<span class="side-count">${esc(count)}</span>` : ''}</a>`;
   };
-  const phoneItems = NAV[ctx.persona];
-  const sideGroups = SIDE[ctx.persona];
+  // On a customer's own data, screens that still run on the sample scenario (Ask) leave the navigation.
+  // Leads and admins get the Money map in its place.
+  const imp0 = !!ctx.data.imported;
+  const leadView = ['manager', 'admin', 'exec'].includes(ctx.persona);
+  // Screens that still run only on the sample scenario (pipeline, deal stages, competitor share) leave the menu too.
+  const PILOT_NAV = ['today', 'route', 'numbers', 'more', 'accounts', 'team', 'approvals', 'reports', 'admin', 'money'];
+  const swap = (ids) => ids.flatMap((id) => (!imp0 ? [id] : id === 'ask' ? (leadView ? ['money'] : []) : PILOT_NAV.includes(id) ? [id] : []));
+  const phoneItems = swap(NAV[ctx.persona]);
+  const sideGroups = SIDE[ctx.persona].map(([title, ids]) => [title, swap(ids)]).filter(([, ids]) => ids.length);
   const sideItems = sideGroups.flatMap((g) => g[1]);
   const nav = `<div class="phone-tabs">${phoneItems.map((id) => navItem(id, 'phone', navOwner(name, ctx.persona, phoneItems))).join('')}</div>
     <div class="side-groups">${sideGroups.map(([title, ids]) => `${title ? `<div class="side-title">${esc(t(title))}</div>` : ''}${ids.map((id) => navItem(id, 'side', navOwner(name, ctx.persona, sideItems))).join('')}`).join('')}</div>`;
