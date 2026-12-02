@@ -22,7 +22,7 @@ export default {
         "Reordered"
       ],
       "space": true,
-      "spaceWord": "aisle",
+      "spaceWord": "display",
       "rivals": [
         "Stonecrest",
         "Brickhale"

@@ -488,18 +488,7 @@ export function render(ctx, [accountId]) {
   <section class="brief-head">
     <span class="eyebrow">${esc(t('{Visit} brief'))}</span>
     <h1>${esc(a.name)}</h1>
-    <p class="head-meta">${esc(fmt.time(p.start))} · ${a.visitMinutes} min · ${esc(contact.name)}, ${esc(t(contact.role))} · ${esc(t('Tier {tier}', { tier: a.tier }))}</p>
-    <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-      <span class="badge sm" style="background:var(--accent-tint,#e0f2fe);color:var(--accent-ink,#0369a1);font-weight:600;font-size:10px;padding:2px 6px;border-radius:4px">
-        ${esc(ctx.channelInfo?.badge || 'Modern Trade')}
-      </span>
-      <span class="badge sm" style="background:var(--surface-subtle);border:1px solid var(--line);font-size:10px;padding:2px 6px;border-radius:4px">
-        ${esc(ctx.rtmInfo?.badge || 'DSD')}
-      </span>
-      <span class="badge sm" style="font-size:10px;color:var(--muted)">
-        ${esc(ctx.rtmInfo?.fulfillmentMode || 'Off-Truck Delivery')}
-      </span>
-    </div>
+    <p class="head-meta">${esc(fmt.time(p.start))} · ${a.visitMinutes} min · ${esc(contact.name)}${contact.role ? `, ${esc(t(contact.role))}` : ''} · ${esc(t('Tier {tier}', { tier: a.tier }))}</p>
   </section>
 
   <div class="adaptive-grid brief-grid">
@@ -513,15 +502,6 @@ export function render(ctx, [accountId]) {
       </div>
       <p class="small muted tight guard">${esc(t('Reviewing this brief does not submit the {order}.'))}${c.paused ? ` ${c.paused} paused.` : ''}</p>
 
-      <div class="card tight" style="margin:8px 0;background:var(--surface-subtle);border-left:3px solid var(--accent);padding:8px 10px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
-          <b style="font-size:11px;color:var(--accent-ink)">${esc(ctx.channelInfo?.name || 'Modern Trade')} Priority:</b>
-          <small class="muted" style="font-size:10px">${esc(ctx.rtmInfo?.orderLeadTime || 'Immediate')}</small>
-        </div>
-        <div class="small muted" style="font-size:11px;line-height:1.4">
-          ${esc(ctx.channelInfo?.focusArea || '')}. ${esc(ctx.rtmInfo?.fulfillmentDetails || '')}
-        </div>
-      </div>
 
       <div class="items tight">${items.map((it, idx) => renderItem(ctx, it, it === firstPending, a, idx)).join('')}</div>
       ${mergePanel(ctx, a.id)}
@@ -555,7 +535,7 @@ export function render(ctx, [accountId]) {
       ${ui.accountAbsentRescheduled ? `<div class="notice good" style="margin-bottom:var(--s2)">${icon('check', 14)}<span><b>${esc(t('Rescheduled.'))}</b> ${esc(t('Score protected.'))}</span>
         ${ui.rescheduleChainWarning ? `</div><div class="notice warn">${icon('shield', 14)}<span><b>${esc(t('Second reschedule:'))}</b> ${esc(t('needs {manager} approval.'))}</span></div>` : `<button class="btn text sm" data-act="try-second-reschedule" data-id="${a.id}">${esc(t('Again?'))}</button></div>`}` : ''}
 
-      <details class="fold" id="brief-checks" style="margin-bottom:var(--s2)"${['tablet', 'desktop'].includes(ctx.app?.vp) ? ' open' : ''}>
+      ${a.fromImport ? '' : `<details class="fold" id="brief-checks" style="margin-bottom:var(--s2)"${['tablet', 'desktop'].includes(ctx.app?.vp) ? ' open' : ''}>
         <summary>
           <span style="display:inline-flex;align-items:center;gap:4px">${icon('shield', 14)} ${esc(t('Checks and coordination'))}</span>
           <span class="sum-end">${pill(t('All passed · Synced'), 'good')}</span>
@@ -571,7 +551,7 @@ export function render(ctx, [accountId]) {
             ${BF.coord.map(([k, v], i) => `<div><span class="muted">${esc(t(k))}</span><b${i === 0 ? ' class="good-text"' : ''}>${esc(t(v))}</b></div>`).join('')}
           </div>
         </div>
-      </details>
+      </details>`}
 
       ${ui.blitzMode ? `
         <div class="card tight" style="margin-bottom:var(--s2);border:2px solid var(--accent);background:var(--accent-soft)">
@@ -580,10 +560,9 @@ export function render(ctx, [accountId]) {
             ${pill('Highest feasible yield', 'good')}
           </div>
           <p class="small" style="margin-bottom:8px">${esc(t('For a rushed {contact}: one verified action and a quick {order}.'))}</p>
-          <small class="muted" style="display:block;margin-bottom:8px;font-size:10px">Supervisory threshold: Reps exceeding 25% Blitz mode over 14 days flagged for territory coaching review.</small>
           <div style="padding:6px 8px;background:var(--surface);border-radius:4px;margin-bottom:8px;border:1px solid var(--line-soft)">
             <b>${esc(t(items[0]?.title || 'Core Priority Action', items[0]?.vars))}</b>
-            <div class="small muted">${esc(t('{short} availability verified', { short: W.sourceShort }))} · Estimated upside: ${esc(fmt.money(items[0]?.value || 500))}</div>
+            <div class="small muted">Estimated upside: ${esc(fmt.money(items[0]?.value || 500))}</div>
           </div>
           <div class="btn-row" style="gap:6px">
             <a class="btn primary sm" href="#/action/${items[0]?.id || ''}" style="min-height:var(--tap);flex:1;display:flex;align-items:center;justify-content:center">Execute priority action</a>
@@ -593,7 +572,7 @@ export function render(ctx, [accountId]) {
       ` : ''}
     </div>
   </div>
-  <p class="foot-note">Rule-based scoring on generated data. Confidence describes the rules, not a chance of a sale.</p>`;
+  <p class="foot-note">${a.fromImport ? 'Rule-based scoring on your file.' : 'Rule-based scoring on generated data.'} Confidence describes the rules, not a chance of a sale.</p>`;
 }
 
 export function mounted(ctx) {

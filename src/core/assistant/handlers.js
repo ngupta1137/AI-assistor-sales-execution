@@ -7,6 +7,7 @@ import { link } from './router.js';
 import { SCOPE } from '../screens/agents.js';
 import { CAPABILITIES, LEVELS, AGENT_LABEL, EVIDENCE } from '../ui.js';
 import { CAPS, CAP_ORDER, signals, conflicts, exOf, readiness, TIERS } from '../execution/model.js';
+import { actionDef } from '../data/data-actions.js';
 
 const sorted = (ctx) => ctx.data.planned.slice().sort((a, b) => a.rank - b.rank);
 const nextPlan = (ctx) => ctx.m.nextAccount(null) || sorted(ctx)[0];
@@ -245,7 +246,7 @@ H['action.guardrail'] = (ctx, c) => {
   const { industry } = ctx;
   const { action, none } = needAction(ctx, c, 'guardrail');
   if (none) return none;
-  const def = industry.actions.find((x) => x.id === action.defId);
+  const def = actionDef(industry, action.defId);
   const g = industry.guardrails.filter((x) => x.agent === action.agent || x.agent === 'all');
   return {
     text: `${def.guardrail ? `${def.guardrail} ` : ''}${g.map((x) => x.text).join(' ')}`,
@@ -257,7 +258,7 @@ H['action.guardrail'] = (ctx, c) => {
 H['action.talk'] = (ctx, c) => {
   const { acct, action, none } = needAction(ctx, c, 'talking points');
   if (none) return none;
-  const def = ctx.industry.actions.find((x) => x.id === action.defId);
+  const def = actionDef(ctx.industry, action.defId);
   return {
     text: `For ${acct.contacts[0].name}: ${def.talk.map((x) => ctx.t(x, action.vars)).join(' ')}`,
     basedOn: `the talking points of action "${title(ctx, action)}"`,

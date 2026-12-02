@@ -11,7 +11,7 @@ export function render(ctx) {
   const pct = L.total ? Math.round((L.packed / L.total) * 100) : 0;
   return `
   <a class="back" href="#/route">${icon('back', 18)} ${esc(t('Route'))}</a>
-  <section class="page-head"><h1>${esc(t(repOf(industry).bring))}</h1><p class="head-meta">${esc(t("Built from today's {n} stops", { n: L.groups.filter((g) => g.accountId).length }))}</p></section>
+  <section class="page-head"><h1>${esc(t(repOf(industry).bring))}</h1><p class="head-meta">${esc(L.groups.some((g) => g.accountId) ? t("Built from today's {n} stops", { n: L.groups.filter((g) => g.accountId).length }) : t('The usual kit for every day. Nothing extra for today\'s stops.'))}</p></section>
   <section class="card pack-bar"><div class="goal-bar"><span class="goal-fill" style="width:${pct}%"></span></div><b class="tnum" id="packed-count">${esc(t('{p} of {n} ready', { p: L.packed, n: L.total }))}</b></section>
   ${L.groups.map((g) => `<section class="card pack-group">
     <div class="section-head"><h2>${esc(g.name)}</h2>${g.time != null ? `<small class="muted tnum">${esc(fmt.time(g.time))}</small>` : `<small class="muted">${esc(t('All day'))}</small>`}</div>

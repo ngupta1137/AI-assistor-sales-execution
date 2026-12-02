@@ -6,6 +6,7 @@ import { INDUSTRIES, COUNTRIES, findIndustry, findCountry } from '../packs/index
 import { generate } from '../data/generate.js';
 import { getDataProvider } from './data/data-provider.js';
 import { activeImport } from './data/import-cache.js';
+import { loadSettings } from './data/pilot-settings.js';
 import { getTenantManager } from './tenant/tenant-config.js';
 import { getAuthManager } from './auth/auth-manager.js';
 import { createText, esc } from './text.js';
@@ -116,13 +117,14 @@ export function buildContext(industryId, countryId, explicitLang) {
   const channel = app.config?.channel || 'modern';
   const rtm = app.config?.rtm || 'dsd';
   const imported = activeImport(industryId, countryId);
-  const key = `${industryId}|${countryId}|${lang || 'en'}|${channel}|${rtm}|${imported ? imported.id : 'sample'}`;
+  const pilot = imported ? loadSettings() : {};
+  const key = `${industryId}|${countryId}|${lang || 'en'}|${channel}|${rtm}|${imported ? `${imported.id}|${pilot.goal || ''}|${pilot.growthPct || 0}` : 'sample'}`;
   if (app.cache.has(key)) return app.cache.get(key);
   const industry = findIndustry(industryId);
   const country = findCountry(countryId);
   const t = createText(industry.vocab, country.spelling, lang);
   const fmt = createFormat(country);
-  const data = getDataProvider().loadTerritory(industry, country, { fmt, imported });
+  const data = getDataProvider().loadTerritory(industry, country, { fmt, imported, pilot });
   const rawCtx = { industry, country, t, fmt, data, lang };
   const ctx = getTenantManager().applyTenantOverrides(rawCtx);
   ctx.channel = channel;

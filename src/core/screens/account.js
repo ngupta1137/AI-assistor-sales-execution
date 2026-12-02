@@ -33,9 +33,9 @@ export function render(ctx, [accountId]) {
   const contacts = a.contacts.map((c) => `<li class="row" style="flex-direction:column;align-items:stretch">
     <div style="display:flex;align-items:center;gap:10px">
       <span class="avatar">${esc(c.name.replace(/^\S+\.\s/, '').split(' ').map((w) => w[0]).slice(0, 2).join(''))}</span>
-      <span class="row-main"><b>${esc(c.name)}</b>
-        <small>${esc(t(c.role))} · ${c.primary ? pill('Decision Maker', 'accent') : pill('Influencer', 'info')}</small>
-        <small>${esc(c.phone)} · ${esc(t(c.preference))} · last spoke ${esc(fmt.daysAgo(c.lastContactDays))}</small></span>
+      <span class="row-main"><b>${esc(a.fromImport && !a.contactKnown ? t('No contact name in your file') : c.name)}</b>
+        ${a.fromImport ? `<small>${esc([c.role ? t(c.role) : '', c.phone].filter(Boolean).join(' · ') || t('Only what your file holds'))}</small>` : `<small>${esc(t(c.role))} · ${c.primary ? pill('Decision Maker', 'accent') : pill('Influencer', 'info')}</small>
+        <small>${esc(c.phone)} · ${esc(t(c.preference))} · last spoke ${esc(fmt.daysAgo(c.lastContactDays))}</small>`}</span>
     </div>
     <div style="margin-top:6px;display:flex;justify-content:flex-end">
       <button class="btn secondary sm" data-act="log-touchpoint" data-contact="${esc(c.name)}" data-acc="${esc(a.name)}" style="min-height:var(--tap)">${icon('note', 14)} Log touchpoint</button>
@@ -134,16 +134,10 @@ export function render(ctx, [accountId]) {
   <section class="page-head">
     <span class="eyebrow">${esc(t('{Account} 360'))}</span>
     <h1>${esc(a.name)}</h1>
-    <p class="small muted">${esc(typeLine(t, a))} · Tier ${a.tier}</p>
-    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 6px;font-size:11px;color:var(--muted)">
-      <span>${icon('sync', 12)} CRM ID: ACC-${10000 + (a.name.length * 47) % 90000}</span>
-      <span>${icon('note', 12)} ERP Master: KNA1-${20000 + (a.name.length * 83) % 90000}</span>
-      <span>${icon('check', 12)} Channel: ${esc(ctx.channelInfo?.short || 'MT')} (${esc(ctx.rtmInfo?.short || 'DSD')})</span>
-      <span>${icon('check', 12)} Terms: ${esc(ctx.channelInfo?.commercialTerms || 'Approved 30-day')}</span>
-    </div>
-    <p class="small">${esc(a.address)} · Open ${esc(fmt.time(a.hours[0]))} to ${esc(fmt.time(a.hours[1]))} · ${last === 0 ? esc(t('Visited today')) : `last ${esc(t('{visit}'))} ${esc(fmt.daysAgo(last))}`}</p>
+    <p class="small muted">${a.fromImport && !a.segmentFromFile ? '' : `${esc(typeLine(t, a))} · `}Tier ${a.tier}${a.fromImport ? ` · ID ${esc(a.id)}` : ''}</p>
+    <p class="small">${esc(a.address)} · ${a.fromImport && !a.hoursKnown ? esc(t('Opening hours not in your file')) : `Open ${esc(fmt.time(a.hours[0]))} to ${esc(fmt.time(a.hours[1]))}`} · ${last === 0 ? esc(t('Visited today')) : a.fromImport && a.lastSeen === 'order' ? `${esc(t('last {order}'))} ${esc(fmt.daysAgo(last))}` : `last ${esc(t('{visit}'))} ${esc(fmt.daysAgo(last))}`}</p>
     <div style="margin-top:10px">
-      <button class="btn secondary sm" data-act="download-dossier" data-id="${a.id}" style="min-height:var(--tap);width:100%;display:flex;align-items:center;justify-content:center;gap:6px">${icon('note', 16)} Export Account 360 executive dossier (Text)</button>
+      <button class="btn secondary sm" data-act="download-dossier" data-id="${a.id}" style="min-height:var(--tap);width:100%;display:flex;align-items:center;justify-content:center;gap:6px">${icon('note', 16)} Download a one-page summary (text)</button>
     </div>
   </section>
 
@@ -159,365 +153,12 @@ export function render(ctx, [accountId]) {
       <div><small>White space</small><b>${esc(fmt.moneyShort(a.whiteSpace))}</b></div>
     </div>
     ${bar(a.current, a.potential)}
-    <small>${fmt.pct(Math.round((a.current / a.potential) * 100))} of potential captured. Medium confidence, based on similar ${esc(t('{accounts}'))} in ${esc(a.city)}.</small>
+    <small>${fmt.pct(Math.round((a.current / a.potential) * 100))} of potential captured. ${a.fromImport ? esc(t('Current is the last 12 months in your file. Potential is what the top quarter of similar {accounts} in the file buy, or current plus 15%: an estimate.')) : `Medium confidence, based on similar ${esc(t('{accounts}'))} in ${esc(a.city)}.`}</small>
 
-    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line-soft)">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <small class="muted" style="font-weight:600">Category whitespace breakdown:</small>
-        ${pill('Whitespace opportunity', 'info')}
-      </div>
-      <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px">
-          <span>Core lines</span>
-          <span style="display:flex;align-items:center;gap:6px"><b>74% penetrated</b>${pill('Established', 'good')}</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px">
-          <span>Focus lines</span>
-          <span style="display:flex;align-items:center;gap:6px"><b>38% penetrated</b>${pill('Growth potential', 'warn')}</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px">
-          <span>New introductions</span>
-          <span style="display:flex;align-items:center;gap:6px"><b>12% penetrated</b>${pill('Whitespace void', 'accent')}</span>
-        </div>
-      </div>
-      <button class="btn secondary sm" data-act="convert-whitespace" data-id="${a.id}" style="min-height:var(--tap);margin-top:10px;width:100%">${icon('agent', 14)} Convert white space to prioritized action</button>
-    </div>
   </section>
 
-  ${foundationCard(ctx, a.id)}
-  <details class="fold" id="acc-intel"><summary>Competitive intelligence and local market share</summary>
-    <div style="padding:var(--s2) 0">
-      <div class="facts" style="margin-bottom:8px;grid-template-columns:repeat(auto-fit,minmax(80px,1fr))">
-        <div><small>Our portfolio share</small><b class="good-text">64%</b></div>
-        <div><small>Competing share</small><b class="warn-text">36%</b></div>
-        <div><small>Price index</small><b>1.02 vs market</b></div>
-      </div>
-      <p class="small muted" style="margin-bottom:8px">Account-level brand penetration and competing promotional activity tracking.</p>
-      <div style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px">
-        <div style="display:flex;justify-content:space-between">
-          <span>Primary competitor</span>
-          <b>Regional Brand Competitor (15% promo campaign active)</b>
-        </div>
-        <div style="display:flex;justify-content:space-between">
-          <span>Counter-strategy</span>
-          <b>Leverage volume rebate tier schedule and faster logistics delivery</b>
-        </div>
-      </div>
-      <button class="btn secondary sm" data-act="log-competitor-intel" data-acc="${esc(a.name)}" style="min-height:var(--tap);width:100%">${icon('flag', 14)} Log competitor field activity</button>
-    </div>
-  </details>
-  <details class="fold" id="acc-assets"><summary>Field equipment and asset verification<span class="sum-end">1 asset</span></summary>
-    <div style="padding:var(--s2) 0">
-      <div class="facts" style="margin-bottom:8px;grid-template-columns:repeat(auto-fit,minmax(80px,1fr))">
-        <div><small>Asset tag</small><b>EQ-9821</b></div>
-        <div><small>Asset type</small><b>${wt(W.asset[0])}</b></div>
-        <div><small>Condition</small><b class="good-text">Operational</b></div>
-        <div><small>${wt(W.asset[1])}</small><b class="good-text">${wt(W.asset[2])}</b></div>
-      </div>
-      <p class="small muted" style="margin-bottom:8px">${wt('Company-owned equipment at this {account}, checked against the agreed standard.')}</p>
-      <button class="btn secondary sm" data-act="log-asset-audit" data-id="${a.id}" style="min-height:var(--tap);width:100%">${icon('wrench', 14)} Log asset inspection and maintenance check</button>
-    </div>
-  </details>
-  <details class="fold" id="acc-agreement"${ctx.ui?.agreementOpen === a.id ? ' open' : ''}>
-    <summary>Commercial agreement and credit terms<span class="sum-end">Tier ${a.tier}</span></summary>
-    <div style="padding:var(--s2) 0">
-      <div class="facts" style="margin-bottom:8px;grid-template-columns:repeat(auto-fit,minmax(80px,1fr))">
-        <div><small>Master agreement</small><b>AGR-${1000 + (a.name.length * 97) % 9000}</b></div>
-        <div><small>Credit limit</small><b class="money">${esc(fmt.money(a.potential * 0.25))}</b></div>
-        <div><small>Available credit</small><b class="money good-text">${esc(fmt.money(a.potential * 0.25 - a.current * 0.15))}</b></div>
-        <div><small>Payment terms</small><b>Net 30</b></div>
-      </div>
-      <p class="small muted" style="margin-bottom:8px">Active enterprise master purchasing agreement with pre-approved volume discount thresholds.</p>
-      <div style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px">
-        <div style="display:flex;justify-content:space-between">
-          <span>Tier schedule</span>
-          <b>Tier ${a.tier} (5% at ${esc(fmt.money(500))}, 10% at ${esc(fmt.money(2000))})</b>
-        </div>
-        <div style="display:flex;justify-content:space-between">
-          <span>YTD Rebate accrual</span>
-          <b class="money">${esc(fmt.money(a.current * 0.025))} accrued</b>
-        </div>
-        <div style="display:flex;justify-content:space-between">
-          <span>Freight policy</span>
-          <b>Prepaid on standard deliveries</b>
-        </div>
-      </div>
-      <div class="btn-row" style="gap:8px;flex-wrap:wrap">
-        <button class="btn secondary sm" data-act="view-contract-doc" data-id="${a.id}" style="min-height:var(--tap);flex:1;min-width:140px">${icon('note', 14)} Export contract summary</button>
-        <button class="btn secondary sm" data-act="request-credit-increase" data-id="${a.id}" style="min-height:var(--tap);flex:1;min-width:140px">${icon('wallet', 14)} Request credit review</button>
-      </div>
-    </div>
-  </details>
-        <details class="fold" id="acc-jbp">
-    <summary>${wt(W.plan)}<span class="sum-end">Q4 active</span></summary>
-    <div style="padding:var(--s2) 0">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <b>${wt('Annual {plan}', { plan: W.planShort.toLowerCase() })}</b>
-        ${pill(t('On target (sample)'), 'good')}
-      </div>
-      <p class="small muted" style="margin-bottom:8px">${wt(W.fund ? 'Agreement on joint targets, the {fund} and how milestones are verified.' : 'Agreement on joint targets and how milestones are verified.', { fund: (W.fund || '').toLowerCase() })}</p>
-      <div class="facts" style="grid-template-columns:repeat(auto-fit,minmax(80px,1fr));margin-bottom:8px">
-        <div><small>${wt('Plan target')}</small><b class="money">${esc(fmt.money(a.potential * 2.5))}</b></div>
-        ${W.fund ? `<div><small>${wt(W.fund)}</small><b class="money">${esc(fmt.money(a.potential * 0.15))}</b></div>
-        <div><small>${wt('Fund used')}</small><b class="money good-text">${esc(fmt.money(a.potential * 0.10))}</b></div>` : ''}
-        <div><small>Baseline vol</small><b class="money">${esc(fmt.money(a.current * 1.8))}</b></div>
-      </div>
-      <div style="font-size:12px;padding:6px 8px;background:var(--surface-subtle);border-radius:4px;border:1px solid var(--line-soft);margin-bottom:8px">
-        <b>Quarterly execution milestones:</b>
-        <div style="display:flex;justify-content:space-between;margin-top:4px">
-          <span>1. ${wt(W.milestones[0])} (Week 44)</span>
-          <b class="good-text">Verified</b>
-        </div>
-        <div style="display:flex;justify-content:space-between;margin-top:2px">
-          <span>2. ${wt(W.milestones[1])} (Week 46)</span>
-          <b class="good-text">${wt('Active')}</b>
-        </div>
-        <div style="display:flex;justify-content:space-between;margin-top:2px">
-          <span>3. ${wt(W.milestones[2])} (Week 48)</span>
-          <b class="muted">Scheduled</b>
-        </div>
-      </div>
-      <button class="btn secondary sm" data-act="download-jbp-charter" data-id="${a.id}" style="min-height:var(--tap);width:100%">${icon('note', 14)} ${wt('Export the {plan} charter', { plan: W.planShort.toLowerCase() })}</button>
-      ${ctx.ui?.jbpToast ? `<div class="notice good" style="margin-top:8px">${icon('check', 14)}<span>${esc(ctx.ui.jbpToast)}</span></div>` : ''}
-    </div>
-  </details>
-  <details class="fold" id="acc-entity">
-    <summary>${wt('Commercial network and multi-tier structure')}<span class="sum-end">${wt('Multi-tier')}</span></summary>
-    <div style="padding:var(--s2) 0">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <b>Enterprise Commercial Hierarchy</b>
-        ${pill(t('Network mapped'), 'good')}
-      </div>
-      <p class="small muted" style="margin-bottom:8px">${wt(W.physical ? 'Who signs, who pays, where the {order} is delivered and who fulfills it.' : 'Who signs, who pays, where the service runs and who processes it.')}</p>
-      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;margin-bottom:8px">
-        <div style="padding:6px 8px;background:var(--surface-subtle);border-radius:4px;border:1px solid var(--line-soft)">
-          <span class="muted">1. Contracting Parent / Legal Entity:</span>
-          <b>${esc(a.name.split(' ')[0])} Corporate Group LLC (Master Agreement AGR-9821)</b>
-        </div>
-        <div style="padding:6px 8px;background:var(--surface-subtle);border-radius:4px;border:1px solid var(--line-soft)">
-          <span class="muted">2. Invoicing Payer Account:</span>
-          <b>Central Invoicing ACC-${10000 + (a.name.length * 47) % 90000} · Credit: Net 30 Days</b>
-        </div>
-        <div style="padding:6px 8px;background:var(--surface-subtle);border-radius:4px;border:1px solid var(--line-soft)">
-          <span class="muted">${wt(W.physical ? '3. Delivery site:' : '3. Service site:')}</span>
-          <b>${esc(a.name)} (${esc(a.address)}) · ${wt(W.dock)} (08:00 - 15:30)</b>
-        </div>
-        <div style="padding:6px 8px;background:var(--surface-subtle);border-radius:4px;border:1px solid var(--line-soft)">
-          <span class="muted">${wt('4. Fulfilled by:')}</span>
-          <b>${wt(W.physical ? '{Partner}, {short} #402 · {beat} 4B' : '{Partner} · {beat} 4B', { Partner: W.partnerOrg[0].toUpperCase() + W.partnerOrg.slice(1) })}</b>
-        </div>
-      </div>
-      <div class="facts" style="grid-template-columns:repeat(auto-fit,minmax(80px,1fr))">
-        <div><small>${wt('Contract')}</small><b>${wt('Direct')}</b></div>
-        <div><small>${wt('Fulfillment')}</small><b>${wt(W.sourceShort)}</b></div>
-        <div><small>${wt(W.flowIn)}</small><b class="good-text">${wt(W.physical ? 'Invoiced' : 'Recorded')}</b></div>
-        <div><small>${wt(W.flowOut)}</small><b>${wt(W.outSource)}</b></div>
-      </div>
-    </div>
-  </details>
-  <details class="fold" id="acc-group"${ctx.ui?.groupOpen === a.id ? ' open' : ''}>
-    <summary>Key account banner and multi-location rollup<span class="sum-end">Network Group</span></summary>
-    <div style="padding:var(--s2) 0">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px">
-        <div>
-          <b style="font-size:14px">${esc(a.name.split(' ')[0])} Enterprise Network</b>
-          <div class="small muted">${wt('Multi-location rollup and {plan} commitments', { plan: W.planShort.toLowerCase() })}</div>
-        </div>
-        <div class="seg-ctl" role="group" aria-label="KAM analytics timeframe">
-          <button class="seg ${(ctx.ui?.kamTf || 'monthly') === 'daily' ? 'on' : ''}" data-act="set-kam-tf" data-tf="daily" style="min-height:var(--tap);min-width:44px;font-size:11px">Daily</button>
-          <button class="seg ${ctx.ui?.kamTf === 'weekly' ? 'on' : ''}" data-act="set-kam-tf" data-tf="weekly" style="min-height:var(--tap);min-width:44px;font-size:11px">Weekly</button>
-          <button class="seg ${(ctx.ui?.kamTf || 'monthly') === 'monthly' ? 'on' : ''}" data-act="set-kam-tf" data-tf="monthly" style="min-height:var(--tap);min-width:44px;font-size:11px">Monthly</button>
-        </div>
-      </div>
-
-      ${(() => {
-        const tf = ctx.ui?.kamTf || 'monthly';
-        if (tf === 'daily') {
-          return `
-          <div class="facts" style="grid-template-columns:repeat(auto-fit,minmax(75px,1fr));margin-bottom:8px">
-            <div><small>Locations</small><b>14 sites</b></div>
-            <div><small>${wt(W.cutoff)}</small><b class="good-text">${wt('Met (sample)')}</b></div>
-            <div><small>${wt(W.physical ? 'Stock status' : 'Capacity')}</small><b class="good-text">${wt(W.physical ? 'Allocated' : 'Available')}</b></div>
-            <div><small>${wt('Daily run rate')}</small><b>${esc(fmt.moneyShort(a.current * 0.1))}</b></div>
-          </div>
-          <div style="padding:10px 12px;background:var(--surface-inset);border-radius:var(--radius-sm);border:1px solid var(--line-soft);margin-top:6px">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:6px">
-              <span class="muted">${wt('Daily pacing across 14 locations')}</span>
-              <span class="good-text">${esc(fmt.moneyShort(a.current * 0.1 * 1.68))} ${wt('received (sample)')}</span>
-            </div>
-            <svg viewBox="0 0 320 80" style="width:100%;height:auto;overflow:visible" role="img" aria-label="${wt('Daily pacing')}">
-              <defs>
-                <linearGradient id="kamDailyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="var(--good)" stop-opacity="0.3"/>
-                  <stop offset="100%" stop-color="var(--good)" stop-opacity="0.0"/>
-                </linearGradient>
-              </defs>
-              <line x1="38" y1="18" x2="310" y2="18" stroke="var(--line-soft)" stroke-dasharray="2,2"/>
-              <text x="32" y="21" font-size="8" fill="var(--muted)" text-anchor="end">$20k</text>
-              <line x1="38" y1="44" x2="310" y2="44" stroke="var(--line-soft)" stroke-dasharray="2,2"/>
-              <text x="32" y="47" font-size="8" fill="var(--muted)" text-anchor="end">$10k</text>
-              <line x1="38" y1="68" x2="310" y2="68" stroke="var(--line-soft)"/>
-              <text x="32" y="70" font-size="8" fill="var(--muted)" text-anchor="end">$0</text>
-              
-              <polygon points="45,68 100,52 165,36 230,28 295,22 295,68 45,68" fill="url(#kamDailyGrad)"/>
-              <polyline points="45,68 100,52 165,36 230,28 295,22" fill="none" stroke="var(--good)" stroke-width="2.5"/>
-              
-              <circle cx="100" cy="52" r="3.5" fill="var(--good)"/>
-              <text x="100" y="46" font-size="7" fill="var(--muted)" text-anchor="middle">Dock 1 ($5.2k)</text>
-              
-              <circle cx="165" cy="36" r="3.5" fill="var(--good)"/>
-              <text x="165" y="30" font-size="7" fill="var(--muted)" text-anchor="middle">Dock 2 ($10.8k)</text>
-              
-              <circle cx="295" cy="22" r="4.5" fill="var(--good)"/>
-              <text x="295" y="15" font-size="8" font-weight="700" fill="var(--good)" text-anchor="middle">Completed ($16.8k)</text>
-              
-              <text x="45" y="78" font-size="8" fill="var(--muted)">08:00</text>
-              <text x="165" y="78" font-size="8" fill="var(--muted)">12:00</text>
-              <text x="295" y="78" font-size="8" font-weight="700" fill="var(--good)">Current</text>
-            </svg>
-          </div>`;
-        } else if (tf === 'weekly') {
-          return `
-          <div class="facts" style="grid-template-columns:repeat(auto-fit,minmax(75px,1fr));margin-bottom:8px">
-            <div><small>Weekly target</small><b>${esc(fmt.moneyShort((a.potential * 4) / 12))}</b></div>
-            <div><small>${wt(W.flowIn)}</small><b class="good-text">${esc(fmt.moneyShort((a.current * 3.8) / 11))}</b></div>
-            <div><small>${wt(W.flowOut)}</small><b class="good-text">${wt('96% matched (sample)')}</b></div>
-            <div><small>${wt('Rebate accrual')}</small><b>4.0%</b></div>
-          </div>
-          <div style="padding:10px 12px;background:var(--surface-inset);border-radius:var(--radius-sm);border:1px solid var(--line-soft);margin-top:6px">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:6px">
-              <span class="muted">${wt('{a} against {b}, from {src}', { a: W.flowIn.toLowerCase(), b: W.flowOut.toLowerCase(), src: W.outSource.toLowerCase() })}</span>
-              <span class="good-text">${wt('Sample data')}</span>
-            </div>
-            <svg viewBox="0 0 320 85" style="width:100%;height:auto;overflow:visible" role="img" aria-label="${wt('{a} against {b}', { a: W.flowIn, b: W.flowOut.toLowerCase() })}">
-              <line x1="38" y1="18" x2="310" y2="18" stroke="var(--line-soft)" stroke-dasharray="2,2"/>
-              <text x="32" y="21" font-size="8" fill="var(--muted)" text-anchor="end">$40k</text>
-              <line x1="38" y1="44" x2="310" y2="44" stroke="var(--line-soft)" stroke-dasharray="2,2"/>
-              <text x="32" y="47" font-size="8" fill="var(--muted)" text-anchor="end">$25k</text>
-              <line x1="38" y1="70" x2="310" y2="70" stroke="var(--line-soft)"/>
-              <text x="32" y="72" font-size="8" fill="var(--muted)" text-anchor="end">$10k</text>
-              
-              <!-- Sell-in line (dashed muted) -->
-              <polyline points="45,54 105,42 170,46 235,32 295,24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4,4"/>
-              
-              <!-- Sell-out POS line (solid accent) -->
-              <polyline points="45,58 105,46 170,38 235,28 295,22" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
-              
-              <circle cx="170" cy="38" r="3.5" fill="var(--good)"/>
-              <text x="170" y="32" font-size="7" fill="var(--good)" text-anchor="middle">W3 Promo: $28k</text>
-              
-              <circle cx="295" cy="22" r="4.5" fill="var(--accent)"/>
-              <text x="295" y="15" font-size="8" font-weight="700" fill="var(--accent)" text-anchor="middle">$31.2k (Current)</text>
-              
-              <text x="45" y="80" font-size="8" fill="var(--muted)">W1</text>
-              <text x="105" y="80" font-size="8" fill="var(--muted)">W2</text>
-              <text x="170" y="80" font-size="8" fill="var(--muted)">W3</text>
-              <text x="235" y="80" font-size="8" fill="var(--muted)">W4</text>
-              <text x="295" y="80" font-size="8" font-weight="700" fill="var(--accent)">W5 (MTD)</text>
-            </svg>
-            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
-              <span><span style="color:var(--accent-ink)">●</span> ${wt(W.flowOut)}</span>
-              <span><span style="color:var(--muted)">---</span> ${wt(W.flowIn)}</span>
-              <span class="good-text">${wt(W.physical ? 'Low stock-out risk' : 'Within capacity')}</span>
-            </div>
-          </div>`;
-        } else {
-          return `
-          <div class="facts" style="grid-template-columns:repeat(auto-fit,minmax(80px,1fr));margin-bottom:8px">
-            <div><small>Network size</small><b>14 branches</b></div>
-            <div><small>Compliance</small><b class="good-text">94% on-target</b></div>
-            <div><small>Commitment</small><b class="money">${esc(fmt.money(a.potential * 4))}</b></div>
-            <div><small>Total volume</small><b class="money good-text">${esc(fmt.money(a.current * 3.8))}</b></div>
-          </div>
-          <div style="padding:10px 12px;background:var(--surface-inset);border-radius:var(--radius-sm);border:1px solid var(--line-soft);margin-top:6px">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:6px">
-              <b>${wt('{plan}: trajectory against commitment', { plan: W.planShort })}</b>
-              ${pill('Commitment pacing 94.1%', 'good')}
-            </div>
-            <svg viewBox="0 0 320 95" style="width:100%;height:auto;overflow:visible" role="img" aria-label="${wt('Quarterly trajectory')}">
-              <defs>
-                <linearGradient id="jbpAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.3"/>
-                  <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.0"/>
-                </linearGradient>
-              </defs>
-              <line x1="38" y1="20" x2="310" y2="20" stroke="var(--line-soft)" stroke-dasharray="2,2"/>
-              <text x="32" y="23" font-size="8" fill="var(--muted)" text-anchor="end">$120k</text>
-              <line x1="38" y1="48" x2="310" y2="48" stroke="var(--line-soft)" stroke-dasharray="2,2"/>
-              <text x="32" y="51" font-size="8" fill="var(--muted)" text-anchor="end">$80k</text>
-              <line x1="38" y1="76" x2="310" y2="76" stroke="var(--line-soft)"/>
-              <text x="32" y="78" font-size="8" fill="var(--muted)" text-anchor="end">$40k</text>
-              
-              <!-- Monthly Target Commitment (stair-step line) -->
-              <line x1="42" y1="44" x2="120" y2="44" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3,3"/>
-              <line x1="120" y1="36" x2="210" y2="36" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3,3"/>
-              <line x1="210" y1="26" x2="300" y2="26" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3,3"/>
-              
-              <!-- Shaded Area -->
-              <polygon points="45,50 82,46 120,48 165,30 210,26 255,32 295,28 295,76 45,76" fill="url(#jbpAreaGrad)"/>
-              
-              <!-- Realistic In-Market POS sell-out curve -->
-              <polyline points="45,50 82,46 120,48 165,30 210,26 255,32 295,28" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
-              
-              <!-- Month 1: $88k vs $95k target -->
-              <circle cx="82" cy="46" r="3.5" fill="var(--muted)"/>
-              <text x="82" y="40" font-size="7" fill="var(--muted)" text-anchor="middle">$88k (M1)</text>
-              
-              <!-- Month 2: $116k vs $105k target (Promo lift) -->
-              <circle cx="165" cy="30" r="4" fill="var(--good)"/>
-              <text x="165" y="24" font-size="7" font-weight="700" fill="var(--good)" text-anchor="middle">$116k (Promo surge)</text>
-              
-              <!-- Month 3 QTD: $101k vs $120k target -->
-              <circle cx="295" cy="28" r="4.5" fill="var(--accent)"/>
-              <text x="295" y="20" font-size="8" font-weight="700" fill="var(--accent)" text-anchor="middle">$301k QTD (94.1%)</text>
-              
-              <text x="82" y="88" font-size="8" fill="var(--muted)" text-anchor="middle">Month 1 (92.6%)</text>
-              <text x="165" y="88" font-size="8" fill="var(--muted)" text-anchor="middle">Month 2 (110.5%)</text>
-              <text x="295" y="88" font-size="8" font-weight="700" fill="var(--good)" text-anchor="middle">Month 3 (QTD)</text>
-            </svg>
-            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
-              <span><span style="color:var(--accent-ink)">●</span> ${wt(W.flowOut)}: ${esc(fmt.moneyShort(a.current * 3.8))}</span>
-              <span><span style="color:var(--muted)">---</span> ${wt('Commitment')}: ${esc(fmt.moneyShort(a.potential * 4))}</span>
-              <span class="good-text">On track for Tier 1 rebate</span>
-            </div>
-          </div>`;
-        }
-      })()}
-      <p class="small muted" style="margin-bottom:8px">Affiliated commercial chain. Compliance and volume commitments roll up across all operating branches.</p>
-      <div class="facts" style="grid-template-columns:repeat(auto-fit,minmax(80px,1fr));margin-bottom:8px">
-        <div><small>Locations</small><b>14 branches</b></div>
-        <div><small>Compliance</small><b class="good-text">94% on-target</b></div>
-        <div><small>Commitment</small><b class="money">${esc(fmt.money(a.potential * 4))}</b></div>
-        <div><small>Total volume</small><b class="money good-text">${esc(fmt.money(a.current * 3.8))}</b></div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;margin-bottom:8px">
-        <div style="padding:6px 8px;background:var(--surface-subtle);border-radius:4px;border:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center">
-          <div>
-            <b>Central Flagship Location</b>
-            <div class="small muted">${esc(a.address)} (Current)</div>
-          </div>
-          <span class="good-text" style="font-weight:600">Active</span>
-        </div>
-        <div style="padding:6px 8px;background:var(--surface-subtle);border-radius:4px;border:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center">
-          <div>
-            <b>North Regional Branch #2</b>
-            <div class="small muted">Highway Corridor · Tier 2</div>
-          </div>
-          <span class="muted" style="font-weight:600">Compliant</span>
-        </div>
-        <div style="padding:6px 8px;background:var(--surface-subtle);border-radius:4px;border:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center">
-          <div>
-            <b>East Metro Express Branch #5</b>
-            <div class="small muted">Commercial Boulevard · Tier 1</div>
-          </div>
-          <span class="muted" style="font-weight:600">Compliant</span>
-        </div>
-      </div>
-      <button class="btn secondary sm" data-act="download-kam-summary" data-id="${a.id}" style="min-height:var(--tap);width:100%">${icon('note', 14)} Export KAM group business review summary</button>
-      ${ctx.ui?.kamToast ? `<div class="notice good" style="margin-top:8px">${icon('check', 14)}<span>${esc(ctx.ui.kamToast)}</span></div>` : ''}
-    </div>
-  </details>
-  <details class="fold" id="acc-kpis"><summary>KPIs</summary><ul class="kpi-list">${kpis}</ul></details>
+  ${a.fromImport ? '' : foundationCard(ctx, a.id)}
+  ${kpis ? `<details class="fold" id="acc-kpis"><summary>KPIs</summary><ul class="kpi-list">${kpis}</ul></details>` : ''}
   <details class="fold" id="acc-contacts"><summary>${esc(t('{Contacts}'))}<span class="sum-end">${a.contacts.length}</span></summary><ul class="group">${contacts}</ul></details>
   <details class="fold" id="acc-visits"><summary>${esc(t('Last {visits}'))}<span class="sum-end">${a.history.length}</span></summary>
     <ul class="group">${visits}</ul>
@@ -632,7 +273,7 @@ export const actions = {
       'EXECUTIVE ACCOUNT 360 DOSSIER',
       `Customer: ${a.name}`,
       `Address: ${a.address}, ${a.city}`,
-      `Category Tier: Tier ${a.tier} | CRM ID: ACC-${10000 + (a.name.length * 47) % 90000} | ERP Master: KNA1-${20000 + (a.name.length * 83) % 90000}`,
+      `Tier: ${a.tier} | ID: ${a.id}`,
       `Operating Hours: ${fmt.time(a.hours[0])} - ${fmt.time(a.hours[1])}`,
       '========================================================================',
       '',

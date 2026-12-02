@@ -49,7 +49,7 @@ export function render(ctx) {
     <button class="btn secondary" data-act="route-alt">${esc(t('Less driving'))}</button>
     <a class="btn primary" href="${mapsHref(stops)}" target="_blank" rel="noopener">${esc(t('Open in maps'))}</a>
   </div>
-  <p class="foot-note">${esc(t('Travel times use a straight-line estimate at an average city speed. Contact hours are sample data.'))}</p>`;
+  <p class="foot-note">${esc(ctx.data.imported ? t('Travel times use a straight-line estimate at an average city speed. Where your file has no map position or opening hours, the route uses an estimate.') : t('Travel times use a straight-line estimate at an average city speed. Contact hours are sample data.'))}</p>`;
 }
 
 /** A schematic map from the real stop coordinates. Projection fits whatever city the pack and country use. */

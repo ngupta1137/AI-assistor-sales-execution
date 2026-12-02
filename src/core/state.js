@@ -172,9 +172,10 @@ export function createModel(ctx) {
     const st = orderState(accountId);
     return (p ? p.order : []).map((l) => {
       const o = industry.offerings.find((x) => x.id === l.offeringId);
-      const unitPrice = localPrice(o.price, country);
+      // On a customer's own data the price is what they paid on recent {orders}; otherwise the catalogue list price.
+      const unitPrice = l.filePrice != null ? l.filePrice : localPrice(o.price, country);
       const qty = st.qty[l.offeringId] ?? l.suggested;
-      return { ...l, offering: o, unitPrice, qty, total: unitPrice == null ? 0 : unitPrice * qty, changed: qty !== l.suggested };
+      return { ...l, offering: o, unitPrice, priceSource: l.filePrice != null ? 'file' : 'list', qty, total: unitPrice == null ? 0 : unitPrice * qty, changed: qty !== l.suggested };
     });
   };
   /** Evaluates the pack's order rules against the current lines. */
@@ -228,6 +229,7 @@ export function createModel(ctx) {
     if (st.submitted || blocking.length || agentStopped('order')) return { ok: false, blocking };
     const rules = all.filter((r) => r.triggered && (r.kind === 'totalAbove' || r.kind === 'humanPrice'));
     st.submitted = true;
+    st.submittedAt = Date.now();
     st.needsApproval = rules.length > 0;
     if (ctx.app?.offline) (ctx.app.offlineQueue ||= []).push({ type: 'order', accountId, at: nowMinutes() });
     st.route = st.needsApproval ? (rules[0].route === 'kam' ? 'kam' : 'manager') : null;
@@ -358,6 +360,9 @@ export function createModel(ctx) {
     if (s.forcedCase && s.forcedCase.targetId === item.id) {
       return { outcome: s.forcedCase.outcome, forced: true, forcedName: s.forcedCase.name };
     }
+    // Demo governance states (stale, conflict, compliance...) are assigned by hash in the sample. On a customer's
+    // own data nothing backs them, so every item is a plain suggestion unless the presenter forces a case.
+    if (data.imported) return { outcome: 'suggest' };
     const isFirstAccount = account && account.id === data.planned[0]?.accountId;
     if (itemIndex < (isFirstAccount ? 3 : 2)) {
       return { outcome: 'suggest' };

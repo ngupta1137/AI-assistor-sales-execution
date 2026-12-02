@@ -8,6 +8,7 @@ import { buildPitch, buildStories } from '../companion/pitch.js';
 import { checkRequest } from '../companion/claims.js';
 import { nearby } from '../companion/data.js';
 import { localPrice } from '../../data/generate.js';
+import { actionDef } from '../data/data-actions.js';
 
 // ---- Call plan -----------------------------------------------------------------
 export function callplan(ctx, id) {
@@ -19,7 +20,7 @@ export function callplan(ctx, id) {
   const later = (plan?.actions || []).filter((x) => x.overBudget).length;
   const lines = plan ? m.orderLines(a.id) : [];
   const total = lines.reduce((s, l) => s + l.total, 0);
-  const guard = actions[0] ? (industry.actions.find((x) => x.id === actions[0].defId).guardrail || industry.guardrails.find((g) => g.agent === actions[0].agent || g.agent === 'all').text) : null;
+  const guard = actions[0] ? (actionDef(industry, actions[0].defId)?.guardrail || industry.guardrails.find((g) => g.agent === actions[0].agent || g.agent === 'all').text) : null;
   return head(ctx, { title: 'Call plan', lead: 'A one-page summary of this {visit}, from the ranked actions and the {order} draft.' }) + `
   ${picker(ctx, 'callplan', a)}
   ${powered(ctx, ['ranking', 'planning'])}
