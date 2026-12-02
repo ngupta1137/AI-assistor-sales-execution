@@ -34,6 +34,9 @@ export function render(ctx, [accountId]) {
     <div class="now-top"><span class="eyebrow accent-text">${esc(t('Now'))}</span><b class="money tnum">${esc(fmt.moneyShort(now.value || 0))}</b></div>
     <h2>${esc(taskLabel(ctx, now))}</h2>
     ${talkFor(ctx, now) ? `<p>${esc(talkFor(ctx, now))}</p>` : ''}
+    ${now.defId === 'sample' || /sample|trial|drop/i.test(String(now.title || '')) ? `<div style="margin:6px 0"><a class="btn secondary sm" href="#/sample-log/${a.id}" style="min-height:44px">${icon('box', 14)} ${esc(t('Log sample drop & lot'))}</a></div>` : ''}
+    ${now.vars?.product && (now.offeringId || now.defId === 'd-peer') && !m.orderState(a.id).submitted ? `<div style="margin:6px 0"><button class="btn secondary sm" data-act="visit-add-order" data-acc="${a.id}" data-off="${esc(now.offeringId || '')}" data-name="${esc(now.vars.product)}" style="min-height:44px">${icon('cart', 14)} ${esc(t('Add {p} to {order}', { p: now.vars.product }))}</button></div>` : ''}
+    ${ctx.ui?.visitOrderToast ? `<p class="small good-text">${esc(ctx.ui.visitOrderToast)}</p>` : ''}
     ${ctx.ui?.photoFor === now.id ? `<div class="photo-step"><p class="small"><b>${esc(t('{name} said yes.', { name: who }))}</b> ${esc(t('This task needs a photo as proof.'))}</p>
       <button class="btn primary block" data-act="task-photo" data-id="${now.id}" id="task-photo">${icon('camera', 18)} ${esc(t('Take the photo'))}</button></div>` : `
     <div class="btn-row two">
@@ -99,4 +102,8 @@ export const actions = {
   'visit-note-open': ({ ctx }) => { const u = (ctx.ui ||= {}); u.noteOpen = !u.noteOpen; },
   'visit-note': ({ ctx, data, el }) => { repState(ctx).notes[data.id] = el.value; return false; },
   'visit-photo': ({ ctx, data }) => { repState(ctx).photos[data.id] = (repState(ctx).photos[data.id] || 0) + 1; (ctx.ui ||= {}).todayToast = ctx.t('Photo saved to the {visit} record.'); },
+  'visit-add-order': ({ ctx, data }) => {
+    const ok = data.off ? ctx.m.addOrderLine(data.acc, data.off, 1) : ctx.m.addOrderProductByName(data.acc, data.name, 1);
+    (ctx.ui ||= {}).visitOrderToast = ok ? ctx.t('Added {p} to the {order}.', { p: data.name }) : ctx.t('Could not add line.');
+  },
 };

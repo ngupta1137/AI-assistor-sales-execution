@@ -3,6 +3,7 @@
 import { esc, icon, pill } from '../ui.js';
 import { signals } from '../execution/model.js';
 import { deals, repState, lowerFirst } from '../rep/insights.js';
+import { forecastAccount } from '../rep/forecast.js';
 import { stallReasons } from './numbers.js';
 
 const band = (trend) => (trend > 5 ? 'growing' : trend < -5 ? 'slipping' : 'steady');
@@ -11,8 +12,10 @@ export function render(ctx) {
   const { t, fmt, data, m } = ctx;
   const sg = signals(ctx);
   const filter = ctx.ui?.accFilter || 'all';
+  const query = String(ctx.ui?.accSearch || '').trim().toLowerCase();
   const st = repState(ctx);
-  const rows = data.accounts.map((a) => ({ a, s: sg[a.id], b: band(sg[a.id].trend) }));
+  const allRows = data.accounts.map((a) => ({ a, s: sg[a.id], b: band(sg[a.id].trend), fc: forecastAccount(ctx, a) }));
+  const rows = query ? allRows.filter((r) => r.a.name.toLowerCase().includes(query) || String(r.a.id).toLowerCase().includes(query) || String(r.a.city || '').toLowerCase().includes(query) || String(r.a.repName || '').toLowerCase().includes(query)) : allRows;
   const n = { all: rows.length, growing: rows.filter((r) => r.b === 'growing').length, steady: rows.filter((r) => r.b === 'steady').length, slipping: rows.filter((r) => r.b === 'slipping').length };
   const slipping = rows.filter((r) => r.b === 'slipping').sort((x, y) => x.s.trend - y.s.trend);
   const growing = rows.filter((r) => r.b === 'growing').sort((x, y) => y.s.trend - x.s.trend);
@@ -34,7 +37,7 @@ export function render(ctx) {
 
   const card = (r, strong) => `<article class="acc-card ${strong ? 'strong' : 'weak'}" data-account-card="${r.a.id}">
     <div class="section-head"><a href="#/account/${r.a.id}"><b>${esc(r.a.name)}</b></a><span class="trend ${strong ? 'good' : 'bad'}">${strong ? esc(t('Up {pct}%', { pct: r.s.trend })) : esc(t('Down {pct}%', { pct: -r.s.trend }))}</span></div>
-    <p class="small"><b>${esc(t('Why:'))}</b> ${esc(t((strong ? r.s.growth : r.s.risk.drivers)[0].t, (strong ? r.s.growth : r.s.risk.drivers)[0].v))}.</p>
+    <p class="small"><b>${esc(t('Why:'))}</b> ${esc(t((strong ? r.s.growth : r.s.risk.drivers)[0].t, (strong ? r.s.growth : r.s.risk.drivers)[0].v))}. <span class="muted tnum">${esc(t('Next est. {v}', { v: fmt.moneyShort(r.fc.nextValue) }))}</span></p>
     <div class="${strong ? 'do-box' : 'next-box'}"><span><b>${esc(strong ? t('Do more of this:') : t('Next:'))}</b> ${esc(strong ? doMore(r) : nextFor(r))}</span>
       ${strong ? '' : added(r.a.id) ? pill(t('On your route'), 'good') : `<button class="btn primary sm" data-act="acc-add-route" data-id="${r.a.id}">${esc(t('Add to route'))}</button>`}</div>
   </article>`;
@@ -47,6 +50,7 @@ export function render(ctx) {
 
   return `
   <section class="page-head"><span class="eyebrow">${esc(t(ctx.data.imported ? 'Your {n} {accounts} · last 90 days against the 90 before' : 'Your {n} {accounts} · last three {orders}', { n: rows.length }))}</span><h1>${esc(t('{Accounts}'))}</h1></section>
+  <input class="input" id="acc-search" type="search" value="${esc(ctx.ui?.accSearch || '')}" data-input="acc-search" placeholder="${esc(t('Search {accounts} by name, ID, {city} or {rep}'))}" style="min-height:44px;margin-bottom:8px">
   <div class="seg-ctl" role="group">${[['all', 'All'], ['growing', 'Growing'], ['steady', 'Steady'], ['slipping', 'Slipping']].map(([k, l]) => `<button class="seg ${filter === k ? 'on' : ''}" data-act="acc-filter" data-f="${k}" aria-pressed="${filter === k}">${esc(t(l))} ${n[k]}</button>`).join('')}</div>
   <section class="card" id="acc-summary">
     <div class="split-bar"><span class="good" style="flex:${n.growing}"></span><span class="mid" style="flex:${n.steady}"></span><span class="bad" style="flex:${n.slipping}"></span></div>
@@ -60,12 +64,13 @@ export function render(ctx) {
     ${data.imported ? '' : `<div><b class="tnum">${avg(onCycle) - avg(offCycle) >= 0 ? '+' : ''}${avg(onCycle) - avg(offCycle)} ${esc(t('pts'))}</b><p>${esc(t('{Accounts} you see on cycle trend {a}% against {b}% for the ones you are behind on.', { a: avg(onCycle), b: avg(offCycle) }))}</p></div>`}
     <div><b class="tnum money">${esc(fmt.moneyShort(gapsToday))}</b><p>${esc(t("Open gaps on today's route. Fixing them is the quickest money."))}</p></div>
     ${topStall && topStall.n > 0 ? `<div><b>${esc(topStall.reason)}</b><p>${esc(t('The most common reason deals stall. Bring an answer for it.'))}</p></div>` : ''}
-  </div></section>` : `<ul class="group list">${list.map((r) => `<li><a class="row" href="#/account/${r.a.id}"><span class="row-main"><b>${esc(r.a.name)}</b><small>${esc(t((r.b === 'growing' ? r.s.growth : r.s.risk.drivers)[0].t, (r.b === 'growing' ? r.s.growth : r.s.risk.drivers)[0].v))}</small></span><span class="trend ${r.b === 'growing' ? 'good' : r.b === 'slipping' ? 'bad' : ''}">${r.s.trend > 0 ? '+' : ''}${r.s.trend}%</span></a></li>`).join('')}</ul>`}
+  </div></section>` : `<ul class="group list">${list.map((r) => `<li><a class="row" href="#/account/${r.a.id}"><span class="row-main"><b>${esc(r.a.name)}</b><small>${esc(t((r.b === 'growing' ? r.s.growth : r.s.risk.drivers)[0].t, (r.b === 'growing' ? r.s.growth : r.s.risk.drivers)[0].v))} · ${esc(t('Next est. {v}', { v: fmt.moneyShort(r.fc.nextValue) }))}</small></span><span class="trend ${r.b === 'growing' ? 'good' : r.b === 'slipping' ? 'bad' : ''}">${r.s.trend > 0 ? '+' : ''}${r.s.trend}%</span></a></li>`).join('')}</ul>`}
   <p class="foot-note">${esc(ctx.data.imported ? t('From your file. Trends compare the last 90 days with the 90 before, for {accounts} with six or more {orders}.') : t('Sample numbers. Trends compare the last three {orders} of each {account}.'))}</p>`;
 }
 
 export const actions = {
   'acc-filter': ({ ctx, data }) => { (ctx.ui ||= {}).accFilter = data.f; },
+  'acc-search': ({ ctx, el }) => { (ctx.ui ||= {}).accSearch = el.value; },
   'acc-add-route': ({ ctx, data }) => {
     const st = repState(ctx);
     if (!st.added.includes(data.id)) st.added.push(data.id);

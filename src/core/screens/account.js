@@ -3,6 +3,7 @@
 import { esc, icon, pill, bar, kpiValue, kpiOk, typeLine } from '../ui.js';
 import { wording } from '../wording.js';
 import { foundationCard } from '../execution/views.js';
+import { forecastAccount } from '../rep/forecast.js';
 
 export function render(ctx, [accountId]) {
   const { t, fmt, data, m, industry } = ctx;
@@ -156,6 +157,24 @@ export function render(ctx, [accountId]) {
     <small>${fmt.pct(Math.round((a.current / a.potential) * 100))} of potential captured. ${a.fromImport ? esc(t('Current is the last 12 months in your file. Potential is what the top quarter of similar {accounts} in the file buy, or current plus 15%: an estimate.')) : `Medium confidence, based on similar ${esc(t('{accounts}'))} in ${esc(a.city)}.`}</small>
 
   </section>
+
+  ${(() => {
+    const fc = forecastAccount(ctx, a);
+    return `<section class="card" id="account-forecast">
+      <div class="section-head"><h2>${esc(t('Next predicted {order}'))}</h2>${pill(t('{c} basis ({n} {orders})', { c: fc.confidence, n: fc.historyCount }), fc.tone)}</div>
+      <div class="stat-row">
+        <div><span class="small muted">${esc(fc.submitted ? t('Submitted today') : t('Forecast value ({lo} to {hi})', { lo: fmt.moneyShort(fc.lowValue), hi: fmt.moneyShort(fc.highValue) }))}</span><b class="stat-md money tnum">${esc(fmt.moneyShort(fc.nextValue))}</b></div>
+      </div>
+      <div class="facts">
+        <div><small>${esc(t('Repeat baseline'))}</small><b class="tnum">${esc(fmt.moneyShort(fc.baseValue))}</b></div>
+        <div><small>${esc(t('Gap upside'))}</small><b class="tnum">${esc(fmt.moneyShort(fc.actionUpside))}</b></div>
+        <div><small>${esc(t('30-day run-rate'))}</small><b class="tnum">${esc(fmt.moneyShort(fc.monthlyForecast))}</b></div>
+        <div><small>${esc(t('Expected cycle'))}</small><b class="tnum">${fc.nextDueDays === 0 ? esc(t('Due now')) : esc(t('In {n} days', { n: fc.nextDueDays }))}</b></div>
+      </div>
+      <ul class="dot-list small" style="margin-top:8px">${fc.drivers.map((d) => `<li>${esc(t(d))}</li>`).join('')}</ul>
+      <details class="fold" style="margin-top:8px"><summary>${esc(t('How this forecast is worked out'))}</summary><p class="small">${esc(t(fc.methodNote))}</p></details>
+    </section>`;
+  })()}
 
   ${a.fromImport ? '' : foundationCard(ctx, a.id)}
   ${kpis ? `<details class="fold" id="acc-kpis"><summary>KPIs</summary><ul class="kpi-list">${kpis}</ul></details>` : ''}

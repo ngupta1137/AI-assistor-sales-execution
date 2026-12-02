@@ -1,5 +1,5 @@
 // Multi-lingual UI Internationalization (PRD P2 & Point 4).
-// Comprehensive translations for Spanish (es), French (fr), German (de), Portuguese (pt), Arabic (ar), Hindi (hi), and English (en).
+// Comprehensive translations for Spanish (es), French (fr), German (de), Portuguese (pt), Indonesian (id), Arabic (ar), Hindi (hi), and English (en).
 
 export const UI_LANGUAGES = {
   en: { code: 'en', label: 'English', dir: 'ltr' },
@@ -7,6 +7,7 @@ export const UI_LANGUAGES = {
   fr: { code: 'fr', label: 'Français', dir: 'ltr' },
   de: { code: 'de', label: 'Deutsch', dir: 'ltr' },
   pt: { code: 'pt', label: 'Português', dir: 'ltr' },
+  id: { code: 'id', label: 'Bahasa Indonesia', dir: 'ltr' },
   ar: { code: 'ar', label: 'العربية', dir: 'rtl' },
   hi: { code: 'hi', label: 'हिन्दी', dir: 'ltr' },
 };
@@ -20,46 +21,88 @@ export const COUNTRY_DEFAULT_LANG = {
 const DICT = {
   // Navigation tabs
   'Numbers': {
-    es: 'Cifras', fr: 'Chiffres', de: 'Zahlen', pt: 'Números', ar: 'الأرقام', hi: 'आंकड़े',
+    es: 'Cifras', fr: 'Chiffres', de: 'Zahlen', pt: 'Números', id: 'Angka', ar: 'الأرقام', hi: 'आंकड़े',
   },
   'Ask': {
-    es: 'Preguntar', fr: 'Demander', de: 'Fragen', pt: 'Perguntar', ar: 'اسأل', hi: 'पूछें',
+    es: 'Preguntar', fr: 'Demander', de: 'Fragen', pt: 'Perguntar', id: 'Tanya', ar: 'اسأل', hi: 'पूछें',
   },
   'More': {
-    es: 'Más', fr: 'Plus', de: 'Mehr', pt: 'Mais', ar: 'المزيد', hi: 'और',
+    es: 'Más', fr: 'Plus', de: 'Mehr', pt: 'Mais', id: 'Lainnya', ar: 'المزيد', hi: 'और',
   },
   'My team': {
-    es: 'Mi equipo', fr: 'Mon équipe', de: 'Mein Team', pt: 'Minha equipe', ar: 'فريقي', hi: 'मेरी टीम',
+    es: 'Mi equipo', fr: 'Mon équipe', de: 'Mein Team', pt: 'Minha equipe', id: 'Tim saya', ar: 'فريقي', hi: 'मेरी टीम',
   },
   'Reports': {
-    es: 'Informes', fr: 'Rapports', de: 'Berichte', pt: 'Relatórios', ar: 'التقارير', hi: 'रिपोर्ट',
+    es: 'Informes', fr: 'Rapports', de: 'Berichte', pt: 'Relatórios', id: 'Laporan', ar: 'التقارير', hi: 'रिपोर्ट',
   },
   'Approvals': {
-    es: 'Aprobaciones', fr: 'Approbations', de: 'Freigaben', pt: 'Aprovações', ar: 'الموافقات', hi: 'स्वीकृतियां',
+    es: 'Aprobaciones', fr: 'Approbations', de: 'Freigaben', pt: 'Aprovações', id: 'Persetujuan', ar: 'الموافقات', hi: 'स्वीकृतियां',
   },
   'Admin': {
-    es: 'Administración', fr: 'Administration', de: 'Verwaltung', pt: 'Administração', ar: 'الإدارة', hi: 'व्यवस्थापन',
+    es: 'Administración', fr: 'Administration', de: 'Verwaltung', pt: 'Administração', id: 'Admin', ar: 'الإدارة', hi: 'व्यवस्थापन',
   },
   'Pipeline': {
-    es: 'Oportunidades', fr: 'Opportunités', de: 'Pipeline', pt: 'Funil', ar: 'الصفقات', hi: 'पाइपलाइन',
+    es: 'Oportunidades', fr: 'Opportunités', de: 'Pipeline', pt: 'Funil', id: 'Pipeline', ar: 'الصفقات', hi: 'पाइपलाइन',
   },
   'Competitors': {
-    es: 'Competidores', fr: 'Concurrents', de: 'Wettbewerber', pt: 'Concorrentes', ar: 'المنافسون', hi: 'प्रतिस्पर्धी',
+    es: 'Competidores', fr: 'Concurrents', de: 'Wettbewerber', pt: 'Concorrentes', id: 'Kompetitor', ar: 'المنافسون', hi: 'प्रतिस्पर्धी',
   },
   'Overview': {
-    es: 'Resumen general', fr: 'Vue d’ensemble', de: 'Überblick', pt: 'Visão geral', ar: 'نظرة عامة', hi: 'अवलोकन',
+    es: 'Resumen general', fr: 'Vue d’ensemble', de: 'Überblick', pt: 'Visão geral', id: 'Ringkasan', ar: 'نظرة عامة', hi: 'अवलोकन',
   },
   'Why it changed': {
-    es: 'Por qué cambió', fr: 'Pourquoi ça a changé', de: 'Warum es sich geändert hat', pt: 'Por que mudou', ar: 'لماذا تغير', hi: 'क्या बदला और क्यों',
+    es: 'Por qué cambió', fr: 'Pourquoi ça a changé', de: 'Warum es sich geändert hat', pt: 'Por que mudou', id: 'Alasan berubah', ar: 'لماذا تغير', hi: 'क्या बदला और क्यों',
   },
   'Today': {
-    es: 'Hoy', fr: "Aujourd'hui", de: 'Heute', pt: 'Hoje', ar: 'اليوم', hi: 'आज',
+    es: 'Hoy', fr: "Aujourd'hui", de: 'Heute', pt: 'Hoje', id: 'Hari ini', ar: 'اليوم', hi: 'आज',
   },
   'Brief': {
-    es: 'Resumen', fr: 'Briefing', de: 'Briefing', pt: 'Resumo', ar: 'الملخص', hi: 'ब्रीफ़',
+    es: 'Resumen', fr: 'Briefing', de: 'Briefing', pt: 'Resumo', id: 'Brief', ar: 'الملخص', hi: 'ब्रीफ़',
   },
   'Route': {
-    es: 'Ruta', fr: 'Itinéraire', de: 'Route', pt: 'Rota', ar: 'المسار', hi: 'मार्ग',
+    es: 'Ruta', fr: 'Itinéraire', de: 'Route', pt: 'Rota', id: 'Rute', ar: 'المسار', hi: 'मार्ग',
+  },
+  'Sample disbursement log': {
+    es: 'Registro de entrega de muestras', fr: 'Journal de remise d’échantillons', de: 'Musterabgabe-Protokoll', pt: 'Registro de entrega de amostras', id: 'Catatan penyerahan sampel', ar: 'سجل تسليم العينات', hi: 'नमूना वितरण लॉग',
+  },
+  'Log sample drop': {
+    es: 'Registrar entrega de muestra', fr: 'Enregistrer une remise', de: 'Musterabgabe erfassen', pt: 'Registrar amostra', id: 'Catat penyerahan sampel', ar: 'تسجيل تسليم عينة', hi: 'नमूना ड्रॉप दर्ज करें',
+  },
+  'Save sample entry': {
+    es: 'Guardar registro de muestra', fr: 'Enregistrer la remise', de: 'Musterabgabe speichern', pt: 'Salvar registro de amostra', id: 'Simpan catatan sampel', ar: 'حفظ سجل العينة', hi: 'नमूना प्रविष्टि सहेजें',
+  },
+  'Download log (CSV)': {
+    es: 'Descargar registro (CSV)', fr: 'Télécharger le journal (CSV)', de: 'Protokoll herunterladen (CSV)', pt: 'Baixar registro (CSV)', id: 'Unduh catatan (CSV)', ar: 'تنزيل السجل (CSV)', hi: 'लॉग डाउनलोड करें (CSV)',
+  },
+  'Log opportunity': {
+    es: 'Registrar oportunidad', fr: 'Ajouter une opportunité', de: 'Chance erfassen', pt: 'Registrar oportunidade', id: 'Catat peluang', ar: 'تسجيل فرصة', hi: 'अवसर दर्ज करें',
+  },
+  'Save opportunity': {
+    es: 'Guardar oportunidad', fr: 'Enregistrer l’opportunité', de: 'Chance speichern', pt: 'Salvar oportunidade', id: 'Simpan peluang', ar: 'حفظ الفرصة', hi: 'अवसर सहेजें',
+  },
+  'Money map': {
+    es: 'Mapa de ingresos', fr: 'Carte de valeur', de: 'Umsatzpotenzial', pt: 'Mapa de valor', id: 'Peta peluang', ar: 'خريطة الفرص', hi: 'मनी मैप',
+  },
+  'Download merged CSV': {
+    es: 'Descargar CSV consolidado', fr: 'Télécharger le CSV consolidé', de: 'Gesamt-CSV herunterladen', pt: 'Baixar CSV consolidado', id: 'Unduh CSV gabungan', ar: 'تنزيل CSV المجمع', hi: 'मर्ज किया गया CSV डाउनलोड करें',
+  },
+  'Share / Copy': {
+    es: 'Compartir / Copiar', fr: 'Partager / Copier', de: 'Teilen / Kopieren', pt: 'Compartilhar / Copiar', id: 'Bagikan / Salin', ar: 'مشاركة / نسخ', hi: 'साझा / कॉपी करें',
+  },
+  'Download file': {
+    es: 'Descargar archivo', fr: 'Télécharger le fichier', de: 'Datei herunterladen', pt: 'Baixar arquivo', id: 'Unduh berkas', ar: 'تنزيل الملف', hi: 'फ़ाइल डाउनलोड करें',
+  },
+  'Load list': {
+    es: 'Lista de carga', fr: 'Liste de chargement', de: 'Ladeliste', pt: 'Lista de carga', id: 'Daftar muatan', ar: 'قائمة التحميل', hi: 'लोड सूची',
+  },
+  'Coaching scorecard': {
+    es: 'Evaluación de acompañamiento', fr: 'Grille de coaching', de: 'Coaching-Bogen', pt: 'Ficha de coaching', id: 'Kartu evaluasi pendampingan', ar: 'بطاقة تقييم التدريب', hi: 'कोचिंग स्कोरकार्ड',
+  },
+  'Stop brief': {
+    es: 'Resumen de parada', fr: 'Brief de visite', de: 'Besuchsvorbereitung', pt: 'Briefing da parada', id: 'Ringkasan kunjungan', ar: 'ملخص الزيارة', hi: 'विज़िट ब्रीफ़',
+  },
+  'Wrap-up': {
+    es: 'Cierre', fr: 'Clôture', de: 'Abschluss', pt: 'Fechamento', id: 'Penutup', ar: 'الختام', hi: 'समापन',
   },
   'Companion': {
     es: 'Compañero', fr: 'Compagnon', de: 'Begleiter', pt: 'Companheiro', ar: 'المساعد', hi: 'साथी',
@@ -94,19 +137,19 @@ const DICT = {
 
   // Setup screen
   'Industry': {
-    es: 'Industria', fr: 'Secteur', de: 'Branche', pt: 'Indústria', ar: 'القطاع', hi: 'उद्योग',
+    es: 'Industria', fr: 'Secteur', de: 'Branche', pt: 'Indústria', id: 'Industri', ar: 'القطاع', hi: 'उद्योग',
   },
   'Country': {
-    es: 'País', fr: 'Pays', de: 'Land', pt: 'País', ar: 'الدولة', hi: 'देश',
+    es: 'País', fr: 'Pays', de: 'Land', pt: 'País', id: 'Negara', ar: 'الدولة', hi: 'देश',
   },
   'Role': {
-    es: 'Rol', fr: 'Rôle', de: 'Rolle', pt: 'Função', ar: 'الدور', hi: 'भूमिका',
+    es: 'Rol', fr: 'Rôle', de: 'Rolle', pt: 'Função', id: 'Peran', ar: 'الدور', hi: 'भूमिका',
   },
   'Language': {
-    es: 'Idioma', fr: 'Langue', de: 'Sprache', pt: 'Idioma', ar: 'اللغة', hi: 'भाषा',
+    es: 'Idioma', fr: 'Langue', de: 'Sprache', pt: 'Idioma', id: 'Bahasa', ar: 'اللغة', hi: 'भाषा',
   },
   'Start demo': {
-    es: 'Iniciar demostración', fr: 'Démarrer la démo', de: 'Demo starten', pt: 'Iniciar demonstração', ar: 'بدء العرض', hi: 'डेमो शुरू करें',
+    es: 'Iniciar demostración', fr: 'Démarrer la démo', de: 'Demo starten', pt: 'Iniciar demonstração', id: 'Mulai demo', ar: 'بدء العرض', hi: 'डेमो शुरू करें',
   },
   'Choose an industry and a country': {
     es: 'Elija una industria y un país', fr: 'Choisissez un secteur et un pays', de: 'Wählen Sie eine Branche und ein Land', pt: 'Escolha uma indústria e um país', ar: 'اختر قطاعاً ودولة', hi: 'उद्योग और देश चुनें',
@@ -218,7 +261,7 @@ const DICT = {
     hi: 'ऑफ़लाइन मोड (सिम्युलेटेड)। ऑनलाइन होने तक बदलाव इसी ब्राउज़र में रहते हैं।',
   },
   'Go online': {
-    es: 'Conectar', fr: 'Se connecter', de: 'Online gehen', pt: 'Ficar online', ar: 'الاتصال بالإنترنت', hi: 'ऑनलाइन जाएँ',
+    es: 'Conectar', fr: 'Se connecter', de: 'Online gehen', pt: 'Ficar online', id: 'Sambungkan', ar: 'الاتصال بالإنترنت', hi: 'ऑनलाइन जाएँ',
   },
 };
 

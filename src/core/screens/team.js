@@ -63,7 +63,7 @@ export function render(ctx) {
       <section class="dark-card" id="needs-you"><h2>${esc(t('Needs you today'))}</h2>
         ${G.workDone >= 3 && behind[0] ? `<p><b>${esc(t('Ride along with {name}.', { name: behind[0].first }))}</b> ${esc(t('At {pct}% against an expected {exp}%.', { pct: behind[0].pct, exp: G.expected }))}</p>` : ''}
         ${ex.map((e) => `<p><a href="#/manager"><b>${esc(t(e.kind === 'approval' ? 'Approve an {order}?' : e.kind === 'blocked' ? 'Unblock a task' : 'Check an override'))}</b></a> ${esc(e.rep)} · ${esc(e.account)}: ${esc(t(e.title, e.vars))}</p>`).join('') || `<p class="small">${esc(t('No approvals waiting.'))}</p>`}
-        <a class="btn secondary sm" href="#/manager">${esc(t('All approvals'))}</a></section>
+        <div class="btn-row"><a class="btn secondary sm" href="#/manager">${esc(t('All approvals'))}</a><a class="btn secondary sm" href="#/coaching-scorecard">${esc(t('Coaching scorecard'))}</a></div></section>
       <section class="card" id="team-stalls"><h2>${esc(t("What's stopping the team"))}</h2><p class="small muted">${esc(t('"Not yet" reasons, scaled to the team (sample)'))}</p>
         ${stalls.map((s) => `<div class="hbar-row"><span>${esc(s.reason)}</span><span class="hbar"><span style="width:${Math.round((s.n / maxS) * 100)}%"></span></span><b class="tnum">${s.n}</b></div>`).join('')}</section>
     </div>

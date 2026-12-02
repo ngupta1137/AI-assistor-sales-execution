@@ -2,7 +2,7 @@
 // Kept in this browser (localStorage), guarded like the import cache. Nothing is sent anywhere.
 
 const KEY = 'aia-pilot-settings-v1';
-const DEFAULTS = { goal: null, growthPct: 0, orderEmail: '', holdoutPct: 0 };
+const DEFAULTS = { goal: null, growthPct: 0, orderEmail: '', holdoutPct: 0, repFilter: '', schemeMinQty: 0, schemeDiscountPct: 0, serverUrl: '', syncEmail: '', syncToken: '', syncConnector: 'erp_json' };
 let cached;
 
 export function loadSettings() {

@@ -128,6 +128,8 @@ export function render({ app, INDUSTRIES, COUNTRIES, buildContext }) {
 export const actions = {
   'set-ui-lang': ({ app, data, api }) => {
     (app.ui ||= {}).lang = data.lang;
+    if (app.cache) app.cache.clear();
+    api.syncUrl?.();
     api.render();
   },
   'preset-brand': ({ app, data, api }) => {

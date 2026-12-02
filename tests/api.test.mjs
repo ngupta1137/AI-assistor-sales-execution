@@ -6,7 +6,11 @@
 // ==============================================================================
 
 import assert from 'node:assert';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { createServer } from '../server/src/server.mjs';
+import { EnterpriseStore } from '../server/src/store.mjs';
 
 const PORT = 3099;
 const BASE_URL = `http://127.0.0.1:${PORT}/api/v1`;
@@ -149,6 +153,22 @@ async function run() {
     const dataBatchSync = await resBatchSync.json();
     ok(dataBatchSync.status === 'synced', 'Batch sync status is synced');
     ok(dataBatchSync.reconciled.decisionsCreated === 1, 'Batch sync reconciled 1 decision');
+
+    // 11. Connector Export & Disk Persistence
+    const resCsvExport = await fetch(`${BASE_URL}/orders/export?format=csv`, { headers: authHeaders });
+    ok(resCsvExport.status === 200 && /submitted_at,rep,customer_id/.test(await resCsvExport.text()), 'Orders CSV export works');
+    const resSfExport = await fetch(`${BASE_URL}/orders/export?format=salesforce`, { headers: authHeaders });
+    const sfData = await resSfExport.json();
+    ok(resSfExport.status === 200 && sfData.connector === 'salesforce' && sfData.count >= 1, 'Salesforce connector export formats orders');
+    const tmpStore = path.join(os.tmpdir(), `aia-store-test-${Date.now()}.json`);
+    try {
+      const s1 = new EnterpriseStore(tmpStore);
+      s1.createOrder('tenant-acme-global', { accountId: 'ACC-999', accountName: 'Persisted Co', totalAmount: 900, items: [{ offeringId: 'X', qty: 1 }] });
+      const s2 = new EnterpriseStore(tmpStore);
+      ok(s2.getOrders('tenant-acme-global', 'ACC-999').length === 1, 'EnterpriseStore persists orders to disk across restarts');
+    } finally {
+      if (fs.existsSync(tmpStore)) fs.unlinkSync(tmpStore);
+    }
 
     console.log(`Enterprise REST API: All ${passed} assertions passed cleanly.`);
   } finally {

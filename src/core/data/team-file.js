@@ -5,8 +5,12 @@ const KIND = 'ai-assistor-team-file';
 const VERSION = 1;
 
 export function teamFileText(record, settings) {
-  const { customers, orders, ...meta } = record;
-  return JSON.stringify({ kind: KIND, version: VERSION, exportedAt: new Date().toISOString(), meta, settings: { goal: settings.goal, growthPct: settings.growthPct, orderEmail: settings.orderEmail, holdoutPct: settings.holdoutPct }, customers, orders });
+  const { customers, orders, products, ...meta } = record;
+  return JSON.stringify({
+    kind: KIND, version: VERSION, exportedAt: new Date().toISOString(), meta,
+    settings: { goal: settings.goal, growthPct: settings.growthPct, orderEmail: settings.orderEmail, holdoutPct: settings.holdoutPct, repFilter: settings.repFilter || '', schemeMinQty: settings.schemeMinQty || 0, schemeDiscountPct: settings.schemeDiscountPct || 0, serverUrl: settings.serverUrl || '' },
+    customers, orders, products: products || [],
+  });
 }
 
 /** Parses and checks a team file. Returns { ok, record, settings } or { ok: false, reason }. */
@@ -19,6 +23,7 @@ export function readTeamFile(text) {
   const revive = (v) => (v ? new Date(v) : null);
   const customers = d.customers.map((c) => ({ ...c, lastVisit: revive(c.lastVisit) }));
   const orders = d.orders.map((o) => ({ ...o, date: revive(o.date) }));
+  const products = Array.isArray(d.products) ? d.products : [];
   if (orders.some((o) => !o.date || Number.isNaN(+o.date) || typeof o.value !== 'number' || !o.customerId)) return { ok: false, reason: 'Some order rows in the team file are damaged.' };
-  return { ok: true, record: { ...d.meta, customers, orders }, settings: d.settings || {} };
+  return { ok: true, record: { ...d.meta, customers, orders, products }, settings: d.settings || {} };
 }

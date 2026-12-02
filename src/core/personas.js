@@ -37,11 +37,11 @@ const SELL = ['Sell', ['accounts', 'pipeline', 'products', 'competitors']];
 export const SIDE = {
   rep: [[null, ['today', 'route']], SELL, ['Track', ['numbers']], ['More', ['ask', 'admin', 'why', 'more']]],
   salesman: [[null, ['sales', 'route']], SELL, ['Track', ['numbers']], ['More', ['ask', 'why', 'more']]],
-  manager: [[null, ['team', 'approvals']], ['Leads', ['reports', 'health']], SELL, ['More', ['ask', 'admin', 'why', 'more']]],
-  kam: [[null, ['kam']], SELL, ['Track', ['numbers']], ['More', ['ask', 'admin', 'why', 'more']]],
+  manager: [[null, ['team', 'approvals', 'money']], ['Leads', ['reports', 'health']], SELL, ['More', ['ask', 'admin', 'why', 'more']]],
+  kam: [[null, ['kam', 'money']], SELL, ['Track', ['numbers']], ['More', ['ask', 'admin', 'why', 'more']]],
   partner: [[null, ['partner']], ['More', ['ask', 'why', 'more']]],
-  admin: [[null, ['admin']], ['Leads', ['team', 'reports', 'approvals']], ['Sell', ['accounts', 'pipeline']], ['More', ['ask', 'why', 'more']]],
-  exec: [[null, ['exec']], ['Leads', ['team', 'reports']], ['Track', ['numbers']], ['More', ['ask', 'admin', 'why', 'more']]],
+  admin: [[null, ['admin', 'money']], ['Leads', ['team', 'reports', 'approvals']], ['Sell', ['accounts', 'pipeline']], ['More', ['ask', 'why', 'more']]],
+  exec: [[null, ['exec', 'money']], ['Leads', ['team', 'reports']], ['Track', ['numbers']], ['More', ['ask', 'admin', 'why', 'more']]],
 };
 
 /** Which menu item a screen belongs to, so the menu always shows where you are. */
@@ -49,7 +49,7 @@ export function navOwner(screen, persona, items) {
   const own = {
     stop: 'today', visit: 'today', wrap: 'today', brief: 'today', action: 'today', order: 'today', complete: 'today', account: 'accounts',
     load: 'route', spot: 'competitors', money: 'money', manager: 'approvals', config: 'admin', agents: 'admin', system: 'admin', quality: 'admin',
-    'audit-trail': 'admin', 'rule-health': 'admin', pm: 'admin', problems: 'why', domains: 'why', companion: 'more', cover: 'more',
+    'audit-trail': 'admin', 'rule-health': 'admin', pm: 'admin', problems: 'why', domains: 'why', companion: 'more', cover: 'more', 'sample-log': 'more',
   }[screen] || screen;
   if (items.includes(own)) return own;
   if (['stop', 'visit', 'wrap', 'brief', 'action', 'order', 'complete'].includes(screen) && items.includes(HOME[persona])) return HOME[persona];

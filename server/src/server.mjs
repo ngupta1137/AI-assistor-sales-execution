@@ -1,5 +1,12 @@
 import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { handleApiRoute } from './routes.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+if (process.argv[1] && process.argv[1].endsWith('server.mjs') && !process.env.STORE_PATH) {
+  process.env.STORE_PATH = path.resolve(__dirname, '../data/store.json');
+}
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';

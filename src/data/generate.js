@@ -202,7 +202,7 @@ export function generate(industry, country, { today = new Date(), fmt, imported 
   const accounts = [];
   let importMeta = null;
   if (imported) {
-    const built = buildImportedAccounts(industry, country, imported, { rng, person, city, nice, today, fmt });
+    const built = buildImportedAccounts(industry, country, imported, { rng, person, city, nice, today, fmt, pilot });
     accounts.push(...built.accounts);
     importMeta = built.meta;
   }
@@ -419,12 +419,13 @@ export function generate(industry, country, { today = new Date(), fmt, imported 
   }
 
   // Each brief: the planner's slot, the gap agent's ranked actions, the order agent's draft.
+  const catalogOfferings = importMeta?.catalogOfferings || industry.offerings;
   const CYCLE = { A: 14, B: 21, C: 35 };
   for (const p of planned) {
     const acc = byId[p.accountId];
     const orderTotal = p.order.reduce((sum, l) => {
-      const o = industry.offerings.find((x) => x.id === l.offeringId);
-      const unit = l.filePrice != null ? l.filePrice : localPrice(o.price, country);
+      const o = catalogOfferings.find((x) => x.id === l.offeringId);
+      const unit = l.filePrice != null ? l.filePrice : (o ? localPrice(o.price, country) : null);
       return sum + (unit == null ? 0 : unit * l.suggested);
     }, 0);
     const fits = p.actions.filter((x) => !x.overBudget).length;
@@ -448,7 +449,10 @@ export function generate(industry, country, { today = new Date(), fmt, imported 
 
   // ---- Territory and team --------------------------------------------------
   const annualCurrent = accounts.reduce((s, a) => s + a.current, 0);
-  const fileGoal = imported ? goalFromFile(imported.orders, today, pilot) : null;
+  const goalOrders = imported && importMeta?.activeRep
+    ? imported.orders.filter((o) => importMeta.visibleIds.has(o.customerId))
+    : imported?.orders;
+  const fileGoal = imported ? goalFromFile(goalOrders, today, pilot) : null;
   const target = fileGoal ? fileGoal.target : nice((annualCurrent / 12) * 1.12);
   const territory = {
     city: city.name, region: city.region, target,
@@ -490,5 +494,5 @@ export function generate(industry, country, { today = new Date(), fmt, imported 
 
   const agents = AGENTS.map((ag) => ({ ...ag, owner: ag.id === 'gap' ? manager : admin }));
 
-  return { seedKey: `${industry.id}|${country.id}|${SEED_VERSION}${imported ? `|import:${imported.id || 'local'}` : ''}`, city, rep, manager, admin, kam, event, accounts, byId, planned, territory, reps, exceptions, agents, imported: importMeta };
+  return { seedKey: `${industry.id}|${country.id}|${SEED_VERSION}${imported ? `|import:${imported.id || 'local'}` : ''}`, city, rep, manager, admin, kam, event, accounts, byId, planned, territory, reps, exceptions, agents, imported: importMeta, catalogOfferings };
 }

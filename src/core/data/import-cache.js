@@ -23,7 +23,7 @@ export function loadImport() {
 }
 
 /** Saves a normalised import for one industry and country. Returns { ok, reason }. */
-export function saveImport({ customers, orders, report }, { industryId, countryId, label }) {
+export function saveImport({ customers, orders, products, report }, { industryId, countryId, label }) {
   const record = {
     id: `${Date.now().toString(36)}`,
     label: label || 'Your data',
@@ -31,7 +31,7 @@ export function saveImport({ customers, orders, report }, { industryId, countryI
     savedAt: new Date().toISOString(),
     stats: report?.stats || {},
     warnings: (report?.warnings || []).slice(0, 12),
-    customers, orders,
+    customers, orders, products: products || [],
   };
   cached = record;
   try {

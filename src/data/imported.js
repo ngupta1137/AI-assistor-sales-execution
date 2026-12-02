@@ -38,12 +38,14 @@ export function commonCity(customers) {
 /**
  * @returns {{accounts: object[], meta: object}} accounts in the same shape generate() produces.
  */
-export function buildImportedAccounts(industry, country, imported, { rng, person, city, nice, today, fmt }) {
-  const { customers, orders } = imported;
+export function buildImportedAccounts(industry, country, imported, { rng, person, city, nice, today, fmt, pilot = {} }) {
+  const { customers, orders, products: uploadedProducts = [] } = imported;
   const asOf = new Date(Math.max(...orders.map((o) => +o.date)));
   const yearAgo = +asOf - 365 * DAY;
   const byCustomer = {};
   for (const o of orders) (byCustomer[o.customerId] ||= []).push(o);
+  const allReps = [...new Set(customers.map((c) => c.rep).filter(Boolean))].sort();
+  const activeRep = pilot?.repFilter && allReps.includes(pilot.repFilter) ? pilot.repFilter : '';
 
   const segOf = (c, current) => {
     const want = KEY(c.segment);
@@ -103,12 +105,45 @@ export function buildImportedAccounts(industry, country, imported, { rng, person
   const ranked = rows.slice().sort((a, b) => a.potential - b.potential);
   ranked.forEach((r, i) => { r.score = Math.round(34 + (63 * (ranked.length === 1 ? 1 : i / (ranked.length - 1)))); });
 
-  const offerings = industry.offerings || [];
-  const matchOffering = (product) => {
+  // Combined catalog: pack offerings + uploaded catalog CSV + auto-extracted unmatched products from orders.csv
+  const baseCatalog = [...(industry.offerings || [])];
+  const findIn = (list, product) => {
     const k = KEY(product);
     if (!k) return null;
-    return offerings.find((o) => KEY(o.id) === k || KEY(o.name) === k) || offerings.find((o) => k.length > 3 && (KEY(o.name).includes(k) || k.includes(KEY(o.name)))) || null;
+    return list.find((o) => KEY(o.id) === k || KEY(o.name) === k)
+      || list.find((o) => k.length > 3 && (KEY(o.name).includes(k) || k.includes(KEY(o.name))))
+      || null;
   };
+  for (const p of uploadedProducts) {
+    if (!findIn(baseCatalog, p.name)) baseCatalog.push(p);
+  }
+  const filePricePool = {};
+  for (const o of orders) {
+    if (!o.product) continue;
+    const u = o.quantity > 0 && o.value > 0 ? o.value / o.quantity : null;
+    if (u != null) (filePricePool[o.product] ||= []).push(u);
+  }
+  const fileProductsSeen = new Set();
+  let fileIdx = 1;
+  for (const o of orders) {
+    const name = String(o.product || '').trim();
+    if (!name || fileProductsSeen.has(KEY(name))) continue;
+    fileProductsSeen.add(KEY(name));
+    if (!findIn(baseCatalog, name)) {
+      const prices = filePricePool[name] || [];
+      const avgUnit = prices.length ? Math.round((prices.reduce((a, b) => a + b, 0) / prices.length) * 100) / 100 : null;
+      baseCatalog.push({
+        id: `FILE-${fileIdx++}`,
+        name,
+        category: 'From your file',
+        unit: 'unit',
+        price: avgUnit,
+        status: 'core',
+        fromFile: true,
+      });
+    }
+  }
+  const matchOffering = (product) => findIn(baseCatalog, product);
 
   const accounts = rows.map((r) => {
     const { c, seg } = r;
@@ -128,7 +163,7 @@ export function buildImportedAccounts(industry, country, imported, { rng, person
     const geo = c.geo || { lat: city.lat + rng.float(-0.06, 0.06), lng: city.lng + rng.float(-0.07, 0.07) };
     const orderHistory = r.grouped.slice(0, 3).map((g) => ({ daysAgo: Math.max(0, Math.round((+asOf - +g.date) / DAY)), total: Math.round(g.total), lines: g.lines }));
     while (orderHistory.length < 3) orderHistory.push({ daysAgo: (orderHistory.at(-1)?.daysAgo ?? lastVisitDays) + 30, total: 0, lines: 0, none: true });
-    // Products the customer actually ordered recently, mapped to the pack catalogue where names match.
+    // Products the customer actually ordered recently, mapped to the catalog or synthesized from the file.
     const recent = r.grouped.slice(0, 3).flatMap((g) => g.items);
     const qtyBy = {};
     for (const it of recent) {
@@ -149,7 +184,7 @@ export function buildImportedAccounts(industry, country, imported, { rng, person
     return {
       id: c.id, segmentId: seg.id, segment: seg.name, type: type.type, key: !!seg.key,
       name: c.name, area: c.city || city.name, city: c.city || city.name, geo, geoEstimated: !c.geo,
-      address: c.address || c.city || '',
+      address: c.address || c.city || '', repName: c.rep || '',
       hours, score: r.score, tier: r.score >= 75 ? 'A' : r.score >= 52 ? 'B' : 'C',
       potential, current, whiteSpace: Math.max(0, potential - current),
       segmentFromFile: !!r.seg.fromFile,
@@ -161,16 +196,23 @@ export function buildImportedAccounts(industry, country, imported, { rng, person
     };
   });
   accounts.sort((a, b) => b.score - a.score);
+  const visibleAccounts = activeRep ? accounts.filter((a) => a.repName === activeRep) : accounts;
 
-  const matched = accounts.filter((a) => a.importedLines.length).length;
+  const matched = visibleAccounts.filter((a) => a.importedLines.length).length;
+  const visibleIds = new Set(visibleAccounts.map((a) => a.id));
   const monthly = {};
-  for (const o of orders) { const k = `${o.date.getFullYear()}-${o.date.getMonth()}`; monthly[k] = (monthly[k] || 0) + o.value; }
+  for (const o of orders) {
+    if (activeRep && !visibleIds.has(o.customerId)) continue;
+    const k = `${o.date.getFullYear()}-${o.date.getMonth()}`;
+    monthly[k] = (monthly[k] || 0) + o.value;
+  }
   return {
-    accounts,
+    accounts: visibleAccounts,
     meta: {
-      asOf, customers: customers.length, orderLines: orders.length,
-      withGeo: customers.filter((c) => c.geo).length, productMatched: matched, monthly,
+      asOf, customers: visibleAccounts.length, totalCustomers: customers.length, orderLines: orders.length,
+      withGeo: visibleAccounts.filter((c) => c.geo).length, productMatched: matched, monthly,
       daysOld: Math.max(0, Math.round((+today - +asOf) / DAY)),
+      reps: allReps, activeRep, catalogOfferings: baseCatalog, visibleIds,
     },
   };
 }

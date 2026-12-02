@@ -3,10 +3,14 @@
 // vocabulary, branding, catalog overrides, and custom governance rules without
 // modifying underlying industry pack files.
 
+const PACK_OVERRIDE_KEY = 'aia-pack-overrides-v1';
+
 export class TenantConfigManager {
   constructor(defaultTenantId = 'standard') {
     this.tenantId = defaultTenantId;
     this.configs = new Map();
+    this._version = 0;
+    this._memPackMap = {};
     this.initDefaultConfig();
   }
 
@@ -21,6 +25,46 @@ export class TenantConfigManager {
         companyName: null,
       },
     });
+  }
+
+  _loadPackMap() {
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(PACK_OVERRIDE_KEY) : null;
+      return raw ? JSON.parse(raw) : (this._memPackMap || {});
+    } catch { return this._memPackMap || {}; }
+  }
+
+  _savePackMap(map) {
+    this._version += 1;
+    this._memPackMap = map;
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem(PACK_OVERRIDE_KEY, JSON.stringify(map)); } catch { /* ignore storage restrictions */ }
+  }
+
+  getPackOverride(industryId) {
+    if (!industryId) return {};
+    return this._loadPackMap()[industryId] || {};
+  }
+
+  savePackOverride(industryId, patch) {
+    if (!industryId) return;
+    const all = this._loadPackMap();
+    const cur = all[industryId] || {};
+    all[industryId] = {
+      vocab: { ...(cur.vocab || {}), ...(patch.vocab || {}) },
+      offerings: patch.offerings !== undefined ? patch.offerings : (cur.offerings || []),
+    };
+    this._savePackMap(all);
+  }
+
+  clearPackOverride(industryId) {
+    const all = this._loadPackMap();
+    if (industryId) delete all[industryId];
+    this._savePackMap(all);
+  }
+
+  versionKey(industryId) {
+    const o = this.getPackOverride(industryId);
+    return `${this._version}:${Object.keys(o.vocab || {}).length}:${(o.offerings || []).length}`;
   }
 
   registerTenant(config) {
@@ -42,35 +86,34 @@ export class TenantConfigManager {
   }
 
   /**
-   * Applies client-specific overrides cleanly over an industry pack context.
+   * Applies client-specific and local pack-editor overrides cleanly over an industry pack context.
    */
   applyTenantOverrides(baseContext) {
     const config = this.getTenantConfig();
-    if (!config) return baseContext;
-
-    // Apply vocabulary customizations if defined
-    if (config.vocabOverrides && Object.keys(config.vocabOverrides).length > 0) {
-      baseContext.industry = {
-        ...baseContext.industry,
-        vocab: {
-          ...baseContext.industry.vocab,
-          ...config.vocabOverrides,
-        },
-      };
+    const ind = baseContext.industry;
+    const packOv = ind ? this.getPackOverride(ind.id) : {};
+    const mergedVocab = {
+      ...(ind?.vocab || {}),
+      ...(config?.vocabOverrides || {}),
+      ...(packOv.vocab || {}),
+    };
+    let nextOfferings = ind?.offerings || [];
+    if (Array.isArray(packOv.offerings) && packOv.offerings.length) {
+      const seen = new Set(nextOfferings.map((o) => o.id));
+      const extras = packOv.offerings.filter((o) => !seen.has(o.id));
+      nextOfferings = nextOfferings.map((o) => {
+        const ov = packOv.offerings.find((x) => x.id === o.id);
+        return ov ? { ...o, ...ov } : o;
+      }).concat(extras);
     }
-
-    // Apply client custom business rules
-    if (config.customRules && config.customRules.length > 0) {
-      const existingRules = baseContext.industry.governance?.rules || [];
-      baseContext.industry = {
-        ...baseContext.industry,
-        governance: {
-          ...(baseContext.industry.governance || {}),
-          rules: [...existingRules, ...config.customRules],
-        },
-      };
-    }
-
+    const existingRules = ind?.governance?.rules || [];
+    const customRules = config?.customRules || [];
+    baseContext.industry = {
+      ...ind,
+      vocab: mergedVocab,
+      offerings: nextOfferings,
+      ...(customRules.length ? { governance: { ...(ind.governance || {}), rules: [...existingRules, ...customRules] } } : {}),
+    };
     return baseContext;
   }
 }

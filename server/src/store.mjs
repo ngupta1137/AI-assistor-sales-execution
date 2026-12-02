@@ -1,11 +1,14 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 
 /**
- * Enterprise Multi-Tenant In-Memory Data Store with RLS Emulation.
- * Provides the persistent state repository for API routes and sync reconciler.
+ * Enterprise Multi-Tenant Data Store with RLS Emulation and optional disk persistence.
+ * Set STORE_PATH (or pass storePath) to persist orders, decisions, and audit logs across restarts.
  */
 export class EnterpriseStore {
-  constructor() {
+  constructor(storePath = process.env.STORE_PATH || '') {
+    this.storePath = storePath;
     this.tenants = new Map();
     this.users = new Map();
     this.accounts = new Map();
@@ -16,6 +19,33 @@ export class EnterpriseStore {
     this.auditLogs = [];
 
     this._seedInitialData();
+    if (this.storePath) this._loadFromDisk();
+  }
+
+  _loadFromDisk() {
+    try {
+      if (!fs.existsSync(this.storePath)) return;
+      const saved = JSON.parse(fs.readFileSync(this.storePath, 'utf8'));
+      for (const [k, v] of saved.decisions || []) this.decisions.set(k, v);
+      for (const [k, v] of saved.orders || []) this.orders.set(k, v);
+      if (Array.isArray(saved.auditLogs)) this.auditLogs = saved.auditLogs;
+    } catch { /* ignore unreadable store file on cold start */ }
+  }
+
+  _persistToDisk() {
+    if (!this.storePath) return;
+    try {
+      const dir = path.dirname(this.storePath);
+      fs.mkdirSync(dir, { recursive: true });
+      const tmp = `${this.storePath}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify({
+        savedAt: new Date().toISOString(),
+        decisions: [...this.decisions.entries()],
+        orders: [...this.orders.entries()],
+        auditLogs: this.auditLogs.slice(-1000),
+      }, null, 2));
+      fs.renameSync(tmp, this.storePath);
+    } catch { /* non-fatal when disk is read-only */ }
   }
 
   _seedInitialData() {
@@ -161,6 +191,7 @@ export class EnterpriseStore {
     this.decisions.set(`${tenantId}:${id}`, decision);
 
     this.logAudit(tenantId, payload.userId || 'system', 'RECORD_DECISION', 'decision', id, decision);
+    this._persistToDisk();
     return decision;
   }
 
@@ -176,21 +207,28 @@ export class EnterpriseStore {
 
   createOrder(tenantId, payload) {
     const id = payload.id || crypto.randomUUID();
+    const lines = payload.lines || payload.items || [];
+    const totalAmount = payload.totalAmount ?? payload.total ?? 0;
     const order = {
       id,
       tenantId,
       accountId: payload.accountId,
+      accountName: payload.accountName || '',
       visitId: payload.visitId || null,
       repId: payload.repId || null,
-      items: payload.items || [],
-      totalAmount: payload.totalAmount || 0,
+      rep: payload.rep || payload.repId || '',
+      items: lines,
+      lines,
+      totalAmount,
+      total: totalAmount,
       currency: payload.currency || 'USD',
-      status: 'pending',
+      status: payload.status || 'pending',
       createdAt: new Date().toISOString(),
     };
     this.orders.set(`${tenantId}:${id}`, order);
 
     this.logAudit(tenantId, payload.repId || 'system', 'CREATE_ORDER', 'order', id, order);
+    this._persistToDisk();
     return order;
   }
 
@@ -244,6 +282,7 @@ export class EnterpriseStore {
       createdAt: new Date().toISOString(),
     };
     this.auditLogs.push(entry);
+    this._persistToDisk();
     return entry;
   }
 }

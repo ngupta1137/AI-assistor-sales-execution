@@ -118,19 +118,20 @@ export function buildContext(industryId, countryId, explicitLang) {
   const rtm = app.config?.rtm || 'dsd';
   const imported = activeImport(industryId, countryId);
   const pilot = imported ? loadSettings() : {};
-  const key = `${industryId}|${countryId}|${lang || 'en'}|${channel}|${rtm}|${imported ? `${imported.id}|${pilot.goal || ''}|${pilot.growthPct || 0}|${pilot.holdoutPct || 0}` : 'sample'}`;
+  const tm = getTenantManager();
+  const key = `${industryId}|${countryId}|${lang || 'en'}|${channel}|${rtm}|${tm.versionKey(industryId)}|${imported ? `${imported.id}|${pilot.goal || ''}|${pilot.growthPct || 0}|${pilot.holdoutPct || 0}|${pilot.repFilter || ''}|${pilot.schemeMinQty || 0}|${pilot.schemeDiscountPct || 0}` : 'sample'}`;
   if (app.cache.has(key)) return app.cache.get(key);
-  const industry = findIndustry(industryId);
-  const country = findCountry(countryId);
+  const rawCtx = tm.applyTenantOverrides({ industry: findIndustry(industryId), country: findCountry(countryId), lang });
+  const industry = rawCtx.industry;
+  const country = rawCtx.country;
   const t = createText(industry.vocab, country.spelling, lang);
   const fmt = createFormat(country);
   const data = getDataProvider().loadTerritory(industry, country, { fmt, imported, pilot });
-  const rawCtx = { industry, country, t, fmt, data, lang };
-  const ctx = getTenantManager().applyTenantOverrides(rawCtx);
+  const ctx = { ...rawCtx, t, fmt, data };
   ctx.channel = channel;
   ctx.rtm = rtm;
-  ctx.channelInfo = getChannel(channel);
-  ctx.rtmInfo = getRtm(rtm);
+  ctx.channelInfo = getChannel(channel, ctx);
+  ctx.rtmInfo = getRtm(rtm, ctx);
   ctx.m = createModel(ctx);
   // Companion data exists only for packs (and countries) that define Companion content.
   ctx.comp = industry.companion && country.publicHolidays ? generateCompanion(ctx) : null;
@@ -150,8 +151,9 @@ export function navigate(hash) {
 }
 
 export function configure(next, { home = false } = {}) {
+  const keepLang = app.ui?.lang;
   app.config = { ...(app.config || {}), ...next };
-  app.ui = {};
+  app.ui = keepLang ? { lang: keepLang } : {};
   app.assistant = newAssistantState();
   writeUrl(home ? `#/${HOME[app.config.persona]}` : undefined);
   if (home) navigate(`#/${HOME[app.config.persona]}`); else render();
@@ -394,9 +396,9 @@ function renderRightsModal(app, ctx) {
     <tr style="border-bottom:1px solid var(--line-soft)">
       <td style="padding:8px 6px;font-size:11px;font-weight:500">${esc(row.label)}</td>
       ${roles.map((r) => {
-        const ok = row.check(r);
-        return `<td style="padding:8px 6px;text-align:center;font-size:12px">${ok ? `<span class="good-text">✓</span>` : `<span class="muted">-</span>`}</td>`;
-      }).join("")}
+    const ok = row.check(r);
+    return `<td style="padding:8px 6px;text-align:center;font-size:12px">${ok ? `<span class="good-text">✓</span>` : `<span class="muted">-</span>`}</td>`;
+  }).join("")}
     </tr>
   `).join("");
   return `
