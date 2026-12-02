@@ -69,8 +69,8 @@ This builds, then runs the static checks and the browser checks. The browser che
 | URL | Opens |
 |---|---|
 | `?industry=pharma&country=IN&persona=rep` | Pharma, India, field rep, Today screen |
-| `?industry=building&country=UK&persona=manager` | Paints and building materials, UK, manager view |
-| `?industry=finserv&country=AE&persona=admin` | Financial services, UAE, configuration screen |
+| `?industry=building&country=UK&persona=manager` | Paints and building materials, UK, My team |
+| `?industry=finserv&country=AE&persona=admin` | Financial services, UAE, Admin |
 | `...&prepared=Northwind%20Health&color=1d4ed8` | Adds "Prepared for Northwind Health" and an accent colour |
 | `...#/brief/A03` | Goes straight to a screen (hash routes below) |
 | no parameters | Setup screen |
@@ -78,7 +78,8 @@ This builds, then runs the static checks and the browser checks. The browser che
 - **Industries:** `cpg`, `pharma`, `meddevices`, `beverages`, `building` (also `paints`), `agri`, `telecom`, `electronics`, `autoparts`, `finserv` (also `fs`), `foodservice`, `industrial`, `apparel`, `energy`, `insurance`, `animalhealth`, `hygiene`, `logistics`, `lastmile` (also `parcel`, `delivery`), `education`, `packaging`.
 - **Countries:** `US`, `UK` (also `GB`), `DE`, `FR`, `AU`, `NZ`, `IN`, `BR`, `ID`, `MX`, `AE` (also `UAE`). Case does not matter. ANZ is two packs, `AU` and `NZ`, because the two have different currencies, holidays and cities.
 - **Personas:** `rep`, `manager`, `admin`.
-- **Hash routes:** `#/today`, `#/brief/<id>`, `#/account/<id>`, `#/action/<actionId>`, `#/order/<id>`, `#/complete/<id>`, `#/route`, `#/ask`, `#/manager`, `#/agents`, `#/config`, `#/problems`, `#/setup`.
+- **Hash routes (rep front door):** `#/today`, `#/stop/<id>`, `#/visit/<id>`, `#/wrap/<id>`, `#/load`, `#/numbers`, `#/more`, `#/accounts`, `#/pipeline`, `#/products`, `#/competitors`, `#/spot/<id>`, `#/team`, `#/reports`, `#/cover`, `#/admin`, `#/why`.
+- **Hash routes (detail and governance):** `#/today`, `#/brief/<id>`, `#/account/<id>`, `#/action/<actionId>`, `#/order/<id>`, `#/complete/<id>`, `#/route`, `#/ask`, `#/manager`, `#/agents`, `#/config`, `#/problems`, `#/setup`.
 - An unknown industry or country opens the setup screen with a short note. It does not show an error.
 - Any accent colour is darkened until white text on it reaches 4.5:1 contrast.
 
