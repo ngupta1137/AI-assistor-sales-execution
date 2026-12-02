@@ -321,6 +321,8 @@ async function repFlow(browser, ind, c) {
     // Admin persona via presenter.
     await page.keyboard.press('Shift+D');
     await page.selectOption('#p-persona', 'admin');
+    await page.waitForSelector('[data-screen="admin"]');
+    await go(page, '#/config');
     await page.waitForSelector('[data-screen="config"]');
     await checkText(page, ind, `${label} admin home`);
     stats.flows++;
