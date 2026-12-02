@@ -101,6 +101,25 @@ const PREFERENCES = [
   'Decides with a colleague',
 ];
 
+/**
+ * Share of the month's working days already finished before today (today is still being sold).
+ * Uses the country's weekend and public holidays. Drives sample month-to-date totals and the pace line,
+ * so pace reads sensibly on any date the demo runs.
+ */
+export function monthProgress(country, today = new Date()) {
+  const y = today.getFullYear(), mo = today.getMonth(), dim = new Date(y, mo + 1, 0).getDate();
+  const weekend = country.weekend || [0, 6];
+  const hol = new Set((country.publicHolidays || []).map((h) => h.monthDay));
+  const md = (d) => `${String(mo + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  let total = 0, done = 0, left = 0;
+  for (let d = 1; d <= dim; d++) {
+    if (weekend.includes(new Date(y, mo, d).getDay()) || hol.has(md(d))) continue;
+    total++;
+    if (d < today.getDate()) done++; else left++;
+  }
+  return { total: Math.max(1, total), done, left: Math.max(1, left), share: total ? done / total : 0, dim, day: today.getDate() };
+}
+
 export function generate(industry, country, { today = new Date(), fmt } = {}) {
   if (!fmt) throw new Error('generate needs a formatter');
   const rng = createRng(`${industry.id}|${country.id}|${SEED_VERSION}`);
@@ -376,7 +395,9 @@ export function generate(industry, country, { today = new Date(), fmt } = {}) {
   const annualCurrent = accounts.reduce((s, a) => s + a.current, 0);
   const target = nice((annualCurrent / 12) * 1.12);
   const territory = {
-    city: city.name, region: city.region, target, achieved: nice(target * rng.float(0.5, 0.78)),
+    city: city.name, region: city.region, target,
+    // Month to date follows the calendar: share of working days gone, times a seeded rep factor (some behind, most near pace).
+    achieved: nice(target * Math.min(0.98, Math.max(0.02, monthProgress(country, today).share * rng.float(0.86, 1.07)))),
     opportunity: nice(accounts.reduce((s, a) => s + a.whiteSpace, 0)),
     headlineKpi: { id: industry.kpis[0].id, value: rng.int(industry.kpis[0].range[0], industry.kpis[0].range[1]) },
   };

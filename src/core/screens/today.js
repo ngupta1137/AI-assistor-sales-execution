@@ -3,6 +3,7 @@
 
 import { esc, icon, pill, bar, kpiValue, AGENT_LABEL } from '../ui.js';
 import { wording } from '../wording.js';
+import { monthProgress } from '../../data/generate.js';
 import { fieldNotices } from '../execution/views.js';
 import { goal, todayStops, headsUps, stopLine, routeReason, taskLabel, lowerFirst } from '../rep/insights.js';
 
@@ -60,10 +61,11 @@ export function performance(ctx, ordered, tf, pct) {
   }
   const steps = 6;
   const pts = Array.from({ length: steps + 1 }, (_, i) => (tr.achieved / tr.target) * (i / steps));
-  const projected = Math.round((tr.achieved / Math.max(1, day)) * dim);
+  const MP = monthProgress(ctx.country, d);
+  const projected = Math.round(tr.achieved / Math.max(0.02, MP.share));
   return {
-    points: pts, goal: Math.min(1, day / dim),
-    facts: [['Month target', fmt.moneyShort(tr.target)], ['Achieved', `${fmt.moneyShort(tr.achieved)} · ${pct}%`], ['Days left', String(dim - day)], ['Projected at this pace', fmt.moneyShort(projected), projected >= tr.target ? 'good' : 'warn']],
+    points: pts, goal: Math.min(1, MP.share),
+    facts: [['Month target', fmt.moneyShort(tr.target)], ['Achieved', `${fmt.moneyShort(tr.achieved)} · ${pct}%`], ['Work days left', String(MP.left)], ['Projected at this pace', fmt.moneyShort(projected), projected >= tr.target ? 'good' : 'warn']],
     caption: 'Month to date, with the straight-line pace to target',
   };
 }
@@ -86,9 +88,9 @@ export function render(ctx) {
   const goalCard = `<section class="goal-card" id="goal">
     <div class="goal-top"><span class="eyebrow">${esc(t('{month} goal', { month: G.monthName }))}</span>${pill(t(G.pace), G.paceTone)}</div>
     <div class="stat-row goal-row"><b class="goal-big tnum">${esc(fmt.moneyShort(G.achieved))}</b><span class="goal-of tnum">${esc(t('of {target}', { target: fmt.moneyShort(G.target) }))}</span></div>
-    <div class="goal-bar" role="img" aria-label="${esc(t('{pct}% of goal, today could add {add} points', { pct: G.pct, add: addPct }))}"><span class="goal-fill" style="width:${goalPct}%"></span><span class="goal-today" style="width:${addPct}%"></span></div>
+    <div class="goal-bar" role="img" aria-label="${esc(t('{pct}% of goal, today could add {add} points', { pct: G.pct, add: addPct }))}"><span class="goal-fill" style="width:${goalPct}%"></span><span class="goal-today" style="width:${addPct}%"></span>${G.workDone ? `<span class="goal-pace" style="left:${Math.min(100, G.expected)}%"></span>` : ''}</div>
     <p class="goal-line">${G.todayAdds ? t('A full day today takes you to <b>{pct}%</b>. That is <b class="money">{value}</b> across {n} {accounts}.', { pct: G.pctIfAll, value: fmt.moneyShort(G.todayAdds), n: G.stops }) : esc(t('Every {visit} today is done.'))}</p>
-    <p class="small muted">${esc(t('Month to date is source data. Today is an estimate until {orders} are booked.'))}</p>
+    <p class="small muted">${esc(G.workDone ? t('Pace mark: {exp}% by today, {done} of {total} work days gone. Month to date is source data. Today is an estimate until {orders} are booked.', { exp: G.expected, done: G.workDone, total: G.workTotal }) : t('First work day of {month}, so pace starts tomorrow. Month to date is source data. Today is an estimate until {orders} are booked.', { month: G.monthName }))}</p>
   </section>`;
 
   const headsHtml = heads.length ? `<section class="heads" id="heads-up">

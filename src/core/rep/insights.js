@@ -2,7 +2,7 @@
 // No figure here is hard-coded. Seeded values (contact windows, deal stages) are sample data and labelled so.
 
 import { createRng } from '../rng.js';
-import { scheduleVisits } from '../../data/generate.js';
+import { scheduleVisits, monthProgress } from '../../data/generate.js';
 import { signals } from '../execution/model.js';
 
 const DEFAULT_REP = {
@@ -30,31 +30,35 @@ const primary = (a) => a.contacts.find((c) => c.primary) || a.contacts[0];
 
 /** Month goal: achieved and target are sample source data. Today's planned opportunity is an estimate, never added to actuals. */
 export function goal(ctx) {
-  const { data, fmt, m } = ctx;
+  const { data, fmt, m, country } = ctx;
   const tr = data.territory;
   const d = fmt.today;
-  const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  const day = d.getDate();
-  const workLeft = workdaysLeft(d, dim);
+  const P = monthProgress(country, d);
+  const { dim, day } = P;
+  const workLeft = P.left;
   const pct = Math.round((tr.achieved / tr.target) * 100);
   const open = data.planned.filter((p) => !m.visitDone(p.accountId) && !m.closedToday(p.accountId));
   const todayAdds = open.reduce((s, p) => s + p.opportunity, 0);
   const pctIfAll = Math.min(999, Math.round(((tr.achieved + todayAdds) / tr.target) * 100));
-  const expected = Math.round((day / dim) * 100);
-  const pace = pct >= expected + 5 ? ['Ahead of pace', 'good'] : pct >= expected - 5 ? ['On pace', 'good'] : ['Behind pace', 'warn'];
+  // Expected = share of working days already finished. Pace compares like with like, so it reads right on day 2 or day 28.
+  const expected = Math.round(P.share * 100);
+  const tone = paceOf(pct, expected);
+  const pace = P.done === 0 ? ['First work day', ''] : tone === 'ahead' ? ['Ahead of pace', 'good'] : tone === 'on' ? ['On pace', 'good'] : ['Behind pace', 'warn'];
   const agreed = agreedValue(ctx);
   return {
     target: tr.target, achieved: tr.achieved, pct, todayAdds, pctIfAll, expected, pace: pace[0], paceTone: pace[1],
-    stops: open.length, monthName: d.toLocaleString('en', { month: 'long' }), day, dim, workLeft,
+    stops: open.length, monthName: d.toLocaleString('en', { month: 'long' }), day, dim, workLeft, workTotal: P.total, workDone: P.done,
     stillToGo: Math.max(0, tr.target - tr.achieved), perDay: Math.max(0, tr.target - tr.achieved) / Math.max(1, workLeft),
     agreed,
   };
 }
 
-function workdaysLeft(d, dim) {
-  let n = 0;
-  for (let i = d.getDate(); i <= dim; i++) { const w = new Date(d.getFullYear(), d.getMonth(), i).getDay(); if (w !== 0 && w !== 6) n++; }
-  return Math.max(1, n);
+/** Ahead, on or behind pace, as a ratio to the expected share. Absolute points would call everyone "on pace" early in the month. */
+export function paceOf(pct, expected) {
+  if (expected <= 0) return 'on';
+  const r = pct / expected, gap = pct - expected;
+  // Needs both a ratio and at least 2 points, so rounding on day 2 never flips the label.
+  return r >= 1.05 && gap >= 2 ? 'ahead' : r < 0.92 && gap <= -2 ? 'behind' : 'on';
 }
 
 /** Estimated value of tasks the customer said yes to today. An estimate, shown apart from actuals. */

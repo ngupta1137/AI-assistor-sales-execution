@@ -63,7 +63,8 @@ export function render(ctx) {
   <section class="goal-card" id="numbers-goal">
     <div class="goal-top"><span class="eyebrow">${esc(t('Sold so far'))}</span>${pill(t(G.pace), G.paceTone)}</div>
     <div class="stat-row goal-row"><b class="goal-big tnum">${esc(fmt.moneyShort(G.achieved))}</b><span class="goal-of tnum">${esc(t('{pct}% of your {target} goal', { pct: G.pct, target: fmt.moneyShort(G.target) }))}</span></div>
-    <div class="goal-bar"><span class="goal-fill" style="width:${Math.min(100, G.pct)}%"></span></div>
+    <div class="goal-bar"><span class="goal-fill" style="width:${Math.min(100, G.pct)}%"></span>${G.workDone ? `<span class="goal-pace" style="left:${Math.min(100, G.expected)}%"></span>` : ''}</div>
+    <p class="small muted">${esc(G.workDone ? t('{pace}: {pct}% sold against {exp}% expected, because {done} of {total} work days are gone.', { pace: t(G.pace), pct: G.pct, exp: G.expected, done: G.workDone, total: G.workTotal }) : t('First work day of {month}. Pace starts counting tomorrow.', { month: G.monthName }))}</p>
     <p class="goal-line">${esc(t('Still to go: {left}. About {perDay} a work day, {n} work days left.', { left: fmt.moneyShort(G.stillToGo), perDay: fmt.moneyShort(G.perDay), n: G.workLeft }))}</p>
   </section>
 

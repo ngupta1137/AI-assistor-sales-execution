@@ -3,7 +3,7 @@
 
 import { esc, icon, pill, initials } from '../ui.js';
 import { createRng } from '../rng.js';
-import { goal, deals, repOf, lowerFirst } from '../rep/insights.js';
+import { goal, deals, repOf, lowerFirst, paceOf } from '../rep/insights.js';
 import { stallReasons } from './numbers.js';
 
 export function teamRows(ctx) {
@@ -14,7 +14,7 @@ export function teamRows(ctx) {
   return (data.reps || []).map((r) => {
     const rng = createRng(`team|${data.seedKey}|${r.name}`);
     const target = r.self ? G.target : Math.round(G.target * rng.float(0.9, 1.1) / 100) * 100;
-    const pct = r.self ? G.pct : Math.max(30, Math.min(95, G.expected + rng.int(-22, 14)));
+    const pct = r.self ? G.pct : Math.max(1, Math.min(99, Math.round(G.expected * rng.float(0.7, 1.12))));
     const help = r.self ? null : rng.pick([
       { k: 'stall', text: R.notYet[rng.int(0, R.notYet.length - 1)], btn: 'Send tip' },
       { k: 'gaps', text: `${rng.int(2, 4)} open gaps at big {accounts}`, btn: 'View {accounts}' },
@@ -30,8 +30,8 @@ export function render(ctx) {
   const G = goal(ctx);
   const rows = teamRows(ctx);
   const sold = rows.reduce((s, r) => s + r.achieved, 0), target = rows.reduce((s, r) => s + r.target, 0);
-  const onPace = rows.filter((r) => r.pct >= G.expected - 5);
-  const behind = rows.filter((r) => r.pct < G.expected - 5).sort((a, b) => a.pct - b.pct);
+  const onPace = rows.filter((r) => paceOf(r.pct, G.expected) !== 'behind');
+  const behind = rows.filter((r) => paceOf(r.pct, G.expected) === 'behind').sort((a, b) => a.pct - b.pct);
   const D = deals(ctx);
   const lead = D[0]?.offering;
   const live = lead ? new Set(D.filter((d) => d.offering.id === lead.id && d.stage >= 4).map((d) => d.accountId)).size : 0;
@@ -54,7 +54,7 @@ export function render(ctx) {
     <section class="card" id="reps"><h2>${esc(t('Your {reps}'))}</h2>
       <ul class="rep-list">${rows.map((r) => `<li class="rep-row" data-rep="${esc(r.name)}"><span class="avatar">${esc(initials(r.name))}</span>
         <span class="row-main"><b>${esc(r.name)}${r.self ? ` <small class="muted">${esc(t('(signed-in {rep})'))}</small>` : ''}</b><small class="tnum">${esc(t('{a} of {b}', { a: fmt.moneyShort(r.achieved), b: fmt.moneyShort(r.target) }))} · ${esc(t('{d} of {p} {visits} today', { d: r.done, p: r.planned }))}</small>
-          <span class="mini-bar ${r.pct < G.expected - 5 ? 'bad' : ''}"><span style="width:${Math.min(100, r.pct)}%"></span></span>
+          <span class="mini-bar ${paceOf(r.pct, G.expected) === 'behind' ? 'bad' : ''}"><span style="width:${Math.min(100, r.pct)}%"></span></span>
           <small>${r.help ? esc(t('Needs help with: {x}', { x: lowerFirst(t(r.help.text, { Contact: t('{contact}') })) })) : esc(t('Your own route'))}</small></span>
         <span class="row-end"><b class="tnum">${r.pct}%</b>${r.help ? `<button class="btn secondary sm" data-act="team-act" data-rep="${esc(r.first)}" data-k="${r.help.k}">${esc(t(r.help.btn))}</button>` : ''}</span></li>`).join('')}</ul></section>
     <div class="grid-secondary">
