@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "No cooler space",
+        "Price too high",
+        "{Contact} busy",
+        "Has a similar drink",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not pitched",
+        "Pitched",
+        "Tasted",
+        "Said yes",
+        "In the cooler",
+        "Reordered"
+      ],
+      "space": true,
+      "spaceWord": "cooler",
+      "rivals": [
+        "Brisca",
+        "Holloway Springs"
+      ],
+      "ownLabel": "House brand",
+      "priceCompare": true,
+      "resale": true,
+      "bring": "Load the car",
+      "every": [
+        "Phone charged and a car charger",
+        "Cooler planogram sheets"
+      ],
+      "rightToWin": [
+        "margin",
+        "velocity",
+        "service",
+        "proof"
+      ]
+    },
     roles: { salesman: 'Off-trade sales rep', exec: 'Commercial director', partner: 'Wholesaler manager' },
     partner: "wholesaler",
     consultative: ["hotels", "ontrade"],

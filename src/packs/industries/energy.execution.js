@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "Contract runs another year",
+        "Price too high",
+        "{Contact} busy",
+        "Has a similar supplier",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not pitched",
+        "Pitched",
+        "Trial load",
+        "Agreed",
+        "Supplying",
+        "Renewed"
+      ],
+      "space": false,
+      "spaceWord": "",
+      "rivals": [
+        "Ridgeline Fuels",
+        "Coastway Energy"
+      ],
+      "ownLabel": "Other suppliers",
+      "priceCompare": true,
+      "resale": false,
+      "bring": "Load the car",
+      "every": [
+        "Phone charged and a car charger",
+        "Safety data sheets"
+      ],
+      "rightToWin": [
+        "service",
+        "support",
+        "proof",
+        "compliance"
+      ]
+    },
     roles: { salesman: 'Installer sales rep', exec: 'Commercial director' },
     partner: null,
     consultative: ["wholesalers", "builders"],

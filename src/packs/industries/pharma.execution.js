@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "Formulary not updated yet",
+        "Access or cost concern",
+        "{Contact} busy",
+        "Prefers the current option",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not discussed",
+        "Discussed",
+        "Info requested",
+        "Listed",
+        "Ordered",
+        "Reordered"
+      ],
+      "space": false,
+      "spaceWord": "",
+      "rivals": [
+        "Corvane",
+        "Meridel"
+      ],
+      "ownLabel": "Other suppliers",
+      "priceCompare": false,
+      "resale": false,
+      "bring": "Pack the bag",
+      "every": [
+        "Phone charged",
+        "Approved leave-behind material"
+      ],
+      "rightToWin": [
+        "service",
+        "support",
+        "access",
+        "compliance"
+      ]
+    },
     roles: { salesman: 'Pharmacy sales rep', exec: 'Commercial director', partner: 'Wholesaler manager' },
     partner: "wholesaler",
     consultative: ["hosp", "clinic"],

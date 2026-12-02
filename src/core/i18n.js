@@ -19,6 +19,39 @@ export const COUNTRY_DEFAULT_LANG = {
 
 const DICT = {
   // Navigation tabs
+  'Numbers': {
+    es: 'Cifras', fr: 'Chiffres', de: 'Zahlen', pt: 'Números', ar: 'الأرقام', hi: 'आंकड़े',
+  },
+  'Ask': {
+    es: 'Preguntar', fr: 'Demander', de: 'Fragen', pt: 'Perguntar', ar: 'اسأل', hi: 'पूछें',
+  },
+  'More': {
+    es: 'Más', fr: 'Plus', de: 'Mehr', pt: 'Mais', ar: 'المزيد', hi: 'और',
+  },
+  'My team': {
+    es: 'Mi equipo', fr: 'Mon équipe', de: 'Mein Team', pt: 'Minha equipe', ar: 'فريقي', hi: 'मेरी टीम',
+  },
+  'Reports': {
+    es: 'Informes', fr: 'Rapports', de: 'Berichte', pt: 'Relatórios', ar: 'التقارير', hi: 'रिपोर्ट',
+  },
+  'Approvals': {
+    es: 'Aprobaciones', fr: 'Approbations', de: 'Freigaben', pt: 'Aprovações', ar: 'الموافقات', hi: 'स्वीकृतियां',
+  },
+  'Admin': {
+    es: 'Administración', fr: 'Administration', de: 'Verwaltung', pt: 'Administração', ar: 'الإدارة', hi: 'व्यवस्थापन',
+  },
+  'Pipeline': {
+    es: 'Oportunidades', fr: 'Opportunités', de: 'Pipeline', pt: 'Funil', ar: 'الصفقات', hi: 'पाइपलाइन',
+  },
+  'Competitors': {
+    es: 'Competidores', fr: 'Concurrents', de: 'Wettbewerber', pt: 'Concorrentes', ar: 'المنافسون', hi: 'प्रतिस्पर्धी',
+  },
+  'Overview': {
+    es: 'Resumen general', fr: 'Vue d’ensemble', de: 'Überblick', pt: 'Visão geral', ar: 'نظرة عامة', hi: 'अवलोकन',
+  },
+  'Why it changed': {
+    es: 'Por qué cambió', fr: 'Pourquoi ça a changé', de: 'Warum es sich geändert hat', pt: 'Por que mudou', ar: 'لماذا تغير', hi: 'क्या बदला और क्यों',
+  },
   'Today': {
     es: 'Hoy', fr: "Aujourd'hui", de: 'Heute', pt: 'Hoje', ar: 'اليوم', hi: 'आज',
   },

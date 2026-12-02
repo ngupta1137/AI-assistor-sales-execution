@@ -13,7 +13,8 @@ export const WEEKS = 8;
 
 const DAY = 86400000;
 export const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-export const addDays = (d, n) => new Date(startOfDay(d).getTime() + n * DAY + (n >= 0 ? 0 : 0));
+// Calendar arithmetic, not 24-hour steps: a 25-hour DST day would otherwise never advance.
+export const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 export const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const parseIso = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
 const md = (d) => `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

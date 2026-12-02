@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "Menu is set for now",
+        "Price too high",
+        "{Contact} busy",
+        "Uses a similar product",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not pitched",
+        "Pitched",
+        "Tasted",
+        "Agreed",
+        "On the menu",
+        "Reordered"
+      ],
+      "space": false,
+      "spaceWord": "",
+      "rivals": [
+        "Harvest Table",
+        "Gallowmere Foods"
+      ],
+      "ownLabel": "Other suppliers",
+      "priceCompare": true,
+      "resale": false,
+      "bring": "Load the car",
+      "every": [
+        "Phone charged and a car charger",
+        "Chilled bag for samples"
+      ],
+      "rightToWin": [
+        "service",
+        "velocity",
+        "proof",
+        "support"
+      ]
+    },
     roles: { salesman: 'Route sales rep', exec: 'Commercial director' },
     partner: null,
     consultative: ["hotels", "canteens"],

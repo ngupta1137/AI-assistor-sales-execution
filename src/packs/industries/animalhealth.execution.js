@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "Protocol is set for now",
+        "Access or cost concern",
+        "{Contact} busy",
+        "Uses a similar product",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not discussed",
+        "Discussed",
+        "Info requested",
+        "Agreed",
+        "In stock",
+        "Reordered"
+      ],
+      "space": false,
+      "spaceWord": "",
+      "rivals": [
+        "Vetmark",
+        "Pastoria"
+      ],
+      "ownLabel": "Other suppliers",
+      "priceCompare": false,
+      "resale": false,
+      "bring": "Pack the bag",
+      "every": [
+        "Phone charged",
+        "Approved product leaflets"
+      ],
+      "rightToWin": [
+        "service",
+        "support",
+        "proof",
+        "compliance"
+      ]
+    },
     roles: { salesman: 'Pet retail rep', exec: 'Commercial director', partner: 'Wholesaler manager' },
     partner: "wholesaler",
     consultative: ["farms", "clinics"],

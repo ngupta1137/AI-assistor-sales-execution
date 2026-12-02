@@ -1,0 +1,78 @@
+// My team: leads manage people. Each rep's goal pace, today, what they need help with and one action.
+// Needs you today comes from the live exception queue. Rep goals are sample data except your own territory.
+
+import { esc, icon, pill, initials } from '../ui.js';
+import { createRng } from '../rng.js';
+import { goal, deals, repOf, lowerFirst } from '../rep/insights.js';
+import { stallReasons } from './numbers.js';
+
+export function teamRows(ctx) {
+  const { data, m } = ctx;
+  const G = goal(ctx);
+  const R = repOf(ctx.industry);
+  const self = m.selfStats();
+  return (data.reps || []).map((r) => {
+    const rng = createRng(`team|${data.seedKey}|${r.name}`);
+    const target = r.self ? G.target : Math.round(G.target * rng.float(0.9, 1.1) / 100) * 100;
+    const pct = r.self ? G.pct : Math.max(30, Math.min(95, G.expected + rng.int(-22, 14)));
+    const help = r.self ? null : rng.pick([
+      { k: 'stall', text: R.notYet[rng.int(0, R.notYet.length - 1)], btn: 'Send tip' },
+      { k: 'gaps', text: `${rng.int(2, 4)} open gaps at big {accounts}`, btn: 'View {accounts}' },
+      { k: 'drive', text: 'Long drives between stops', btn: 'Fix route' },
+      { k: 'due', text: `${rng.int(2, 5)} {accounts} due to {order} again`, btn: 'View {accounts}' },
+    ]);
+    return { ...r, target, pct, achieved: Math.round((target * pct) / 100), done: r.self ? self.done : r.done, help };
+  }).sort((a, b) => b.pct - a.pct);
+}
+
+export function render(ctx) {
+  const { t, fmt, data, m } = ctx;
+  const G = goal(ctx);
+  const rows = teamRows(ctx);
+  const sold = rows.reduce((s, r) => s + r.achieved, 0), target = rows.reduce((s, r) => s + r.target, 0);
+  const onPace = rows.filter((r) => r.pct >= G.expected - 5);
+  const behind = rows.filter((r) => r.pct < G.expected - 5).sort((a, b) => a.pct - b.pct);
+  const D = deals(ctx);
+  const lead = D[0]?.offering;
+  const live = lead ? new Set(D.filter((d) => d.offering.id === lead.id && d.stage >= 4).map((d) => d.accountId)).size : 0;
+  const visitsDone = rows.reduce((s, r) => s + r.done, 0), visitsPlanned = rows.reduce((s, r) => s + r.planned, 0);
+  const ex = m.exceptions().filter((e) => !e.acknowledged).slice(0, 3);
+  const stalls = stallReasons(ctx).map((s) => ({ ...s, n: s.n * rows.length })).slice(0, 4);
+  const maxS = Math.max(1, ...stalls.map((s) => s.n));
+  const toast = ctx.ui?.teamToast;
+
+  return `
+  <section class="page-head"><span class="eyebrow">${esc(data.manager.name)} · ${esc(t('{Manager}'))} · ${esc(data.city.name)}</span><h1>${esc(t('My team · {month}', { month: G.monthName }))}</h1></section>
+  ${toast ? `<div class="notice good">${icon('check', 16)}<span>${esc(toast)}</span></div>` : ''}
+  <div class="stat-tiles four">
+    <div><small>${esc(t('Team sold'))}</small><b class="tnum money">${esc(fmt.moneyShort(sold))}</b><small>${esc(t('{pct}% of {t} goal', { pct: Math.round((sold / target) * 100), t: fmt.moneyShort(target) }))}</small></div>
+    <div><small>${esc(t('{Reps} on pace'))}</small><b class="tnum">${esc(t('{a} of {b}', { a: onPace.length, b: rows.length }))}</b><small>${behind[0] ? esc(t('{name} is behind', { name: behind[0].first })) : esc(t('Everyone on pace'))}</small></div>
+    ${lead ? `<div><small>${esc(t('{p} live', { p: lead.name }))}</small><b class="tnum">${esc(t('{a} of {b}', { a: live, b: data.accounts.length }))}</b><small>${esc(t('{accounts} in your area'))}</small></div>` : ''}
+    <div><small>${esc(t('{Visits} today'))}</small><b class="tnum">${esc(t('{a} of {b}', { a: visitsDone, b: visitsPlanned }))}</b><small>${esc(t('across the team'))}</small></div>
+  </div>
+  <div class="adaptive-grid team-grid">
+    <section class="card" id="reps"><h2>${esc(t('Your {reps}'))}</h2>
+      <ul class="rep-list">${rows.map((r) => `<li class="rep-row" data-rep="${esc(r.name)}"><span class="avatar">${esc(initials(r.name))}</span>
+        <span class="row-main"><b>${esc(r.name)}${r.self ? ` <small class="muted">${esc(t('(signed-in {rep})'))}</small>` : ''}</b><small class="tnum">${esc(t('{a} of {b}', { a: fmt.moneyShort(r.achieved), b: fmt.moneyShort(r.target) }))} · ${esc(t('{d} of {p} {visits} today', { d: r.done, p: r.planned }))}</small>
+          <span class="mini-bar ${r.pct < G.expected - 5 ? 'bad' : ''}"><span style="width:${Math.min(100, r.pct)}%"></span></span>
+          <small>${r.help ? esc(t('Needs help with: {x}', { x: lowerFirst(t(r.help.text, { Contact: t('{contact}') })) })) : esc(t('Your own route'))}</small></span>
+        <span class="row-end"><b class="tnum">${r.pct}%</b>${r.help ? `<button class="btn secondary sm" data-act="team-act" data-rep="${esc(r.first)}" data-k="${r.help.k}">${esc(t(r.help.btn))}</button>` : ''}</span></li>`).join('')}</ul></section>
+    <div class="grid-secondary">
+      <section class="dark-card" id="needs-you"><h2>${esc(t('Needs you today'))}</h2>
+        ${behind[0] ? `<p><b>${esc(t('Ride along with {name}.', { name: behind[0].first }))}</b> ${esc(t('At {pct}% against an expected {exp}%.', { pct: behind[0].pct, exp: G.expected }))}</p>` : ''}
+        ${ex.map((e) => `<p><a href="#/manager"><b>${esc(t(e.kind === 'approval' ? 'Approve an {order}?' : e.kind === 'blocked' ? 'Unblock a task' : 'Check an override'))}</b></a> ${esc(e.rep)} · ${esc(e.account)}: ${esc(t(e.title, e.vars))}</p>`).join('') || `<p class="small">${esc(t('No approvals waiting.'))}</p>`}
+        <a class="btn secondary sm" href="#/manager">${esc(t('All approvals'))}</a></section>
+      <section class="card" id="team-stalls"><h2>${esc(t("What's stopping the team"))}</h2><p class="small muted">${esc(t('"Not yet" reasons, scaled to the team (sample)'))}</p>
+        ${stalls.map((s) => `<div class="hbar-row"><span>${esc(s.reason)}</span><span class="hbar"><span style="width:${Math.round((s.n / maxS) * 100)}%"></span></span><b class="tnum">${s.n}</b></div>`).join('')}</section>
+    </div>
+  </div>
+  <p class="foot-note">${esc(t('Sample goals for other {reps}. Your own territory uses the demo data.'))}</p>`;
+}
+
+export const actions = {
+  'team-act': ({ ctx, data }) => {
+    const msg = { stall: 'Tip sent to {name}.', gaps: 'Opened {name}\'s {accounts} with open gaps.', drive: 'Asked the route planner to re-plan {name}\'s week.', due: 'Sent {name} the {accounts} due to {order} again.' }[data.k] || 'Sent to {name}.';
+    (ctx.ui ||= {}).teamToast = ctx.t(msg, { name: data.rep });
+    ctx.m.logAudit(ctx.data.manager.name, ctx.t(msg, { name: data.rep }));
+  },
+};

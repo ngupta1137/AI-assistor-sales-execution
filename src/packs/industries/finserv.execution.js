@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "Happy with the current provider",
+        "Fees too high",
+        "{Contact} busy",
+        "Has a similar product",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not pitched",
+        "Pitched",
+        "Application started",
+        "Approved",
+        "Live",
+        "Growing"
+      ],
+      "space": false,
+      "spaceWord": "",
+      "rivals": [
+        "Northgate Pay",
+        "Brightwire"
+      ],
+      "ownLabel": "Other providers",
+      "priceCompare": false,
+      "resale": false,
+      "bring": "Prepare",
+      "every": [
+        "Phone charged",
+        "Product sheets and the approved fee schedule"
+      ],
+      "rightToWin": [
+        "service",
+        "support",
+        "proof",
+        "compliance"
+      ]
+    },
     roles: { salesman: 'Merchant officer', exec: 'Head of distribution' },
     partner: null,
     consultative: ["sme"],

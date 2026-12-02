@@ -330,7 +330,7 @@ async function repFlow(browser, ind, c) {
 }
 
 /** Direct links for every non-rep persona the pack offers; partner only where a partner takes the order. */
-const HOMES = { salesman: 'sales', manager: 'manager', kam: 'kam', partner: 'partner', admin: 'config', exec: 'exec' };
+const HOMES = { salesman: 'sales', manager: 'team', kam: 'kam', partner: 'partner', admin: 'admin', exec: 'exec' };
 async function personaLinks(browser, ind, c) {
   const list = ['salesman', 'manager', 'kam', ...(ind.execution.partner ? ['partner'] : []), 'admin', 'exec'];
   {
@@ -362,6 +362,7 @@ async function personaLinks(browser, ind, c) {
         ok(!!(await page.$('#life-done')), `${label}: new account reaches the full loop`);
       }
       if (persona === 'exec') ok((await page.$eval('#value-result', (e) => e.dataset.value)) === '0', `${label}: value calculator starts at zero, no supplied result`);
+      if (persona === 'manager') { ok((await page.$$('.rep-row')).length >= 1, `${label}: team view needs reps`); await go(page, '#/manager'); }
       if (persona === 'manager') ok((await page.$$('.exception')).length >= 3, `${label}: exception queue needs sample items`);
     } catch (e) { failures.push(`${label}: ${e.message.split('\n').slice(0, 3).join(' | ')}`); } finally { await context.close(); }
   }
@@ -463,7 +464,7 @@ async function layoutChecks(browser) {
         const id = await page.$eval('.acc-row', (a) => a.dataset.account);
         await go(page, `#/brief/${id}`);
         const act = await page.$eval('[data-kind="action"]', (e) => e.dataset.item);
-        for (const h of ['#/today', `#/brief/${id}`, `#/action/${act}`, `#/order/${id}`, `#/complete/${id}`, `#/account/${id}`, '#/route', '#/ask', '#/agents', '#/config', '#/problems', '#/manager', '#/system', '#/system/flows/standard', '#/system/day/consultative', '#/system/day/orderLed', '#/system/activation', '#/system/scorecard', '#/system/more', '#/sales', '#/sales/new', '#/health', '#/kam', '#/partner', '#/exec', '#/setup']) {
+        for (const h of ['#/today', `#/brief/${id}`, `#/action/${act}`, `#/order/${id}`, `#/complete/${id}`, `#/account/${id}`, '#/route', '#/ask', '#/agents', '#/config', '#/problems', '#/manager', '#/system', '#/system/flows/standard', '#/system/day/consultative', '#/system/day/orderLed', '#/system/activation', '#/system/scorecard', '#/system/more', '#/sales', '#/sales/new', '#/health', '#/kam', '#/partner', '#/exec', '#/setup', `#/stop/${id}`, `#/visit/${id}`, `#/wrap/${id}`, `#/spot/${id}`, '#/load', '#/numbers', '#/more', '#/admin', '#/accounts', '#/pipeline', '#/products', '#/competitors', '#/cover', '#/team', '#/reports', '#/why']) {
           await go(page, h);
           const r = await page.evaluate(() => {
             const doc = document.documentElement;

@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "No display space",
+        "Commission too low",
+        "{Contact} busy",
+        "Already sells a similar plan",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not pitched",
+        "Pitched",
+        "Demo done",
+        "Said yes",
+        "On display",
+        "Repeat sales"
+      ],
+      "space": true,
+      "spaceWord": "display",
+      "rivals": [
+        "Lumen Mobile",
+        "Skyreach"
+      ],
+      "ownLabel": "Other carriers",
+      "priceCompare": false,
+      "resale": true,
+      "bring": "Pack the kit",
+      "every": [
+        "Phone and demo handsets charged",
+        "Plan leaflets"
+      ],
+      "rightToWin": [
+        "velocity",
+        "service",
+        "proof",
+        "support"
+      ]
+    },
     roles: { salesman: 'Retail sales executive', exec: 'Commercial director', partner: 'Distributor manager' },
     partner: "distributor",
     consultative: ["franchise", "device"],

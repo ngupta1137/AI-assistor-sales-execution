@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "Plan is set for this season",
+        "Price too high",
+        "{Contact} busy",
+        "Uses a similar product",
+        "Waiting for the weather"
+      ],
+      "stages": [
+        "Not pitched",
+        "Pitched",
+        "Trial plot",
+        "Agreed",
+        "Applied",
+        "Repeat order"
+      ],
+      "space": false,
+      "spaceWord": "",
+      "rivals": [
+        "Fieldway",
+        "Greenhollow"
+      ],
+      "ownLabel": "Other suppliers",
+      "priceCompare": true,
+      "resale": false,
+      "bring": "Load the truck",
+      "every": [
+        "Phone charged and a car charger",
+        "Product labels for each item"
+      ],
+      "rightToWin": [
+        "service",
+        "support",
+        "proof",
+        "compliance"
+      ]
+    },
     roles: { salesman: 'Dealer sales officer', exec: 'Commercial director', partner: 'Distributor manager' },
     partner: "distributor",
     consultative: ["coop", "farmer"],

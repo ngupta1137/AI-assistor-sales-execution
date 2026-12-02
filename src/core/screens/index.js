@@ -24,7 +24,23 @@ import * as kam from './kam.js';
 import * as partner from './partner.js';
 import * as exec from './exec.js';
 import * as domains from './domains.js';
+import * as stop from './stop.js';
+import * as visit from './visit.js';
+import * as wrap from './wrap.js';
+import * as load from './load.js';
+import * as numbers from './numbers.js';
+import * as more from './more.js';
+import * as admin from './admin.js';
+import * as accounts from './accounts.js';
+import * as pipeline from './pipeline.js';
+import * as products from './products.js';
+import * as competitors from './competitors.js';
+import * as spot from './spot.js';
+import * as cover from './cover.js';
+import * as team from './team.js';
+import * as reports from './reports.js';
+import * as why from './why.js';
 
-export const SCREENS = { setup, today, brief, account, action, order, complete, manager, agents, config, problems, route, ask, companion, 'rule-health': ruleHealth, 'audit-trail': auditTrail, quality, pm, system, sales, health, kam, partner, exec, domains };
+export const SCREENS = { setup, today, brief, account, action, order, complete, manager, agents, config, problems, route, ask, companion, 'rule-health': ruleHealth, 'audit-trail': auditTrail, quality, pm, system, sales, health, kam, partner, exec, domains, stop, visit, wrap, load, numbers, more, admin, accounts, pipeline, products, competitors, spot, cover, team, reports, why };
 
 export const ACTIONS = Object.assign({}, ...Object.values(SCREENS).map((s) => s.actions || {}));
