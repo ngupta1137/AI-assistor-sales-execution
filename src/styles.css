@@ -1663,7 +1663,7 @@ h3.sub { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; colo
 /* Less on screen (round 4): one job per screen; detail one tap away.
    .peek is a quiet "show more" fold: a text link that opens in place, no card chrome. */
 .peek { margin: 0; }
-.peek > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); color: var(--accent-ink); font-size: 14px; font-weight: 600; }
+.peek > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); min-width: var(--tap); color: var(--accent-ink); font-size: 14px; font-weight: 600; }
 .peek > summary::-webkit-details-marker { display: none; }
 .peek > summary::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); margin-left: 4px; transition: transform .15s; }
 .peek[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }

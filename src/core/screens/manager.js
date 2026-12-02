@@ -50,35 +50,30 @@ export function render(ctx) {
     const [label, tone] = KIND[e.kind];
     const reason = t(e.reason, { limit: e.ruleVars?.limit != null ? fmt.money(e.ruleVars.limit) : '', max: '', lines: '' });
 
+    // One line of who and why, the two decisions, and everything else (routing detail, root cause, escalate,
+    // acknowledge) one tap away.
+    const decided = e.status === 'approved' || e.status === 'rejected' || e.status === 'escalated' || e.acknowledged;
+    const status = e.status === 'approved' ? pill('Approved', 'good') : e.status === 'rejected' ? pill('Rejected', 'bad')
+      : e.status === 'escalated' ? pill('Escalated to VP', 'warn') : e.acknowledged ? pill('Acknowledged', 'info') : '';
     return `<li class="exception${e.acknowledged ? ' ack' : ''}${e.live ? ' live' : ''}" data-exception="${e.id}" data-kind="${e.kind}">
-      <div class="ex-head">${pill(label, tone)}${e.live ? pill('New', 'accent') : ''}<span class="sla-badge" style="font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:3px;margin-left:auto">${icon('clock', 12)} ${e.live ? 'Critical: 30m' : 'SLA: 2h'}</span><span class="time">${esc(fmt.time(e.at))}</span></div>
+      <div class="ex-head">${pill(label, tone)}${e.live ? pill('New', 'accent') : ''}<span class="time">${esc(fmt.time(e.at))}</span></div>
       <h3>${esc(t(e.title, e.vars))}</h3>
-      <dl class="ex-grid">
-        <dt>Where</dt><dd>${esc(e.account)} · ${esc(e.rep)}</dd>
-        <dt>Reason</dt><dd>${esc(reason)}</dd>
-        ${e.note ? `<dt>Note</dt><dd>${esc(e.note)}</dd>` : ''}
-        <dt>Routed</dt><dd>${esc(routeName(e))}</dd>
-        <dt>Root cause</dt><dd><span class="pill info sm" style="font-size:11px">${/supply|stock/i.test(reason) ? 'Supply Chain' : /price|cost/i.test(reason) ? 'Pricing Desk' : 'Field Judgment'}</span></dd>
-      </dl>
-      ${(() => {
-        const isApproved = e.status === 'approved';
-        const isRejected = e.status === 'rejected';
-        const isEscalated = e.status === 'escalated';
-        return `<div class="ex-foot">${isApproved
-          ? pill('Approved', 'good')
-          : isRejected
-            ? pill('Rejected', 'bad')
-            : isEscalated
-              ? `<div style="display:flex;align-items:center;gap:6px">${pill('Escalated to VP', 'warn')}<small class="muted" style="font-size:11px">Level 2 review pending</small></div>`
-              : e.acknowledged
-                ? pill('Acknowledged', 'info')
-                : `<div class="btn-row" style="gap:6px;flex-wrap:wrap">
-                    <button class="btn good sm" data-act="ex-approve" data-id="${e.id}" style="min-height:var(--tap)">${icon('check', 14)} Approve</button>
-                    <button class="btn danger sm" data-act="ex-reject" data-id="${e.id}" style="min-height:var(--tap)">${icon('x', 14)} Reject</button>
-                    <button class="btn secondary sm" data-act="ex-escalate" data-id="${e.id}" style="min-height:var(--tap)">${icon('team', 14)} Escalate</button>
-                    <button class="btn secondary sm" data-act="ack" data-id="${e.id}" style="min-height:var(--tap)">Acknowledge</button>
-                  </div>`}</div>`;
-      })()}
+      <p class="small">${esc(e.account)} · ${esc(e.rep)} · <b>${esc(reason)}</b></p>
+      ${e.note ? `<p class="small muted">${esc(t('Note: {note}', { note: e.note }))}</p>` : ''}
+      <p class="small muted">${esc(t('Routed to {who}', { who: routeName(e) }))}</p>
+      <div class="ex-foot">${decided ? status : `<div class="btn-row two">
+        <button class="btn good sm" data-act="ex-approve" data-id="${e.id}">${icon('check', 14)} Approve</button>
+        <button class="btn danger sm" data-act="ex-reject" data-id="${e.id}">${icon('x', 14)} Reject</button></div>`}</div>
+      ${decided ? '' : `<details class="peek"><summary>${esc(t('More'))}</summary>
+        <dl class="ex-grid">
+          <dt>Root cause</dt><dd>${/supply|stock/i.test(reason) ? 'Supply Chain' : /price|cost/i.test(reason) ? 'Pricing Desk' : 'Field Judgment'}</dd>
+          <dt>Respond within</dt><dd>${e.live ? '30 minutes' : '2 hours'}</dd>
+        </dl>
+        <div class="btn-row two">
+          <button class="btn secondary sm" data-act="ex-escalate" data-id="${e.id}">${icon('team', 14)} Escalate</button>
+          <button class="btn secondary sm" data-act="ack" data-id="${e.id}">Acknowledge</button>
+        </div>
+      </details>`}
     </li>`;
   };
   const EXC_SHOWN = 3;
@@ -139,7 +134,7 @@ export function render(ctx) {
   </section>
   <section id="exceptions">
     <div class="section-head"><h2>Exception queue</h2>${pill(`${open} open`, open ? 'warn' : 'good')}</div>
-    <p class="small muted lead-sm" style="margin-bottom:8px">${esc(t("Overrides, blocked actions and pending approvals, with the {rep}'s reason. For coaching, not policing."))}</p>
+    <p class="small muted lead-sm" style="margin-bottom:8px">${esc(t("Each with the {rep}'s reason. For coaching, not policing."))}</p>
     <div class="seg-ctl" role="tablist" style="margin-bottom:8px">
       ${[['all', 'All'], ['manager', `To ${t('{manager}')}`], ['kam', `To ${t('{kam}')}`]].map(([id, label]) => `<button class="seg${filter === id ? ' on' : ''}" data-act="ex-filter" data-id="${id}" role="tab" aria-selected="${filter === id}">${esc(label)}</button>`).join('')}
     </div>
