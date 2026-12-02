@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "Renewed with another insurer",
+        "Premium too high",
+        "{Contact} busy",
+        "Has similar cover",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not discussed",
+        "Discussed",
+        "Quote requested",
+        "Quote sent",
+        "Bound",
+        "Renewed"
+      ],
+      "space": false,
+      "spaceWord": "",
+      "rivals": [
+        "Harbor Mutual",
+        "Keystone Shield"
+      ],
+      "ownLabel": "Other insurers",
+      "priceCompare": false,
+      "resale": false,
+      "bring": "Prepare",
+      "every": [
+        "Phone charged",
+        "Product summaries and appetite guide"
+      ],
+      "rightToWin": [
+        "service",
+        "support",
+        "proof",
+        "compliance"
+      ]
+    },
     roles: { salesman: 'Branch sales officer', exec: 'Head of distribution' },
     partner: null,
     consultative: ["brokers", "agencies"],

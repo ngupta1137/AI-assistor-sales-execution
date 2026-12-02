@@ -7,17 +7,53 @@ import { createRng } from './rng.js';
 
 export const PERSONAS = ['rep', 'salesman', 'manager', 'kam', 'partner', 'admin', 'exec'];
 
-export const HOME = { rep: 'today', salesman: 'sales', manager: 'manager', kam: 'kam', partner: 'partner', admin: 'config', exec: 'exec' };
+export const HOME = { rep: 'today', salesman: 'sales', manager: 'team', kam: 'kam', partner: 'partner', admin: 'admin', exec: 'exec' };
 
-export const NAV = {
-  rep: [['today', 'Today', 'home'], ['brief', 'Brief', 'brief'], ['companion', 'Companion', 'companion'], ['agents', 'Agents', 'agent'], ['config', 'Config', 'config']],
-  salesman: [['sales', 'Route', 'route'], ['companion', 'Companion', 'companion'], ['system', 'System', 'pulse'], ['config', 'Config', 'config']],
-  manager: [['manager', 'Team', 'team'], ['health', 'Health', 'heart'], ['system', 'System', 'pulse'], ['companion', 'Companion', 'companion'], ['config', 'Config', 'config']],
-  kam: [['kam', 'Accounts', 'brief'], ['system', 'System', 'pulse'], ['agents', 'Agents', 'agent'], ['config', 'Config', 'config']],
-  partner: [['partner', 'Partner', 'sync'], ['system', 'System', 'pulse'], ['config', 'Config', 'config']],
-  admin: [['config', 'Config', 'config'], ['system', 'System', 'pulse'], ['agents', 'Agents', 'agent'], ['problems', 'Problems', 'bulb'], ['manager', 'Team', 'team']],
-  exec: [['exec', 'Overview', 'sun'], ['system', 'System', 'pulse'], ['agents', 'Agents', 'agent'], ['config', 'Config', 'config']],
+/** Every place the menu can point to: route, label, icon. Labels use vocabulary tokens. */
+export const NAV_ITEMS = {
+  today: ['#/today', 'Today', 'home'], route: ['#/route', 'Route', 'map'], numbers: ['#/numbers', 'Numbers', 'chart'],
+  ask: ['#/ask', 'Ask', 'ask'], more: ['#/more', 'More', 'menu'],
+  accounts: ['#/accounts', '{Accounts}', 'venue'], pipeline: ['#/pipeline', 'Pipeline', 'funnel'], products: ['#/products', 'New {offerings}', 'box'],
+  competitors: ['#/competitors', 'Competitors', 'target'], team: ['#/team', 'My team', 'team'], reports: ['#/reports', 'Reports', 'report'],
+  approvals: ['#/manager', 'Approvals', 'check'], health: ['#/health', '{Account} health', 'heart'], admin: ['#/admin', 'Admin', 'shield'],
+  why: ['#/why', 'Why it changed', 'sync'], sales: ['#/sales', 'Today', 'home'], kam: ['#/kam', 'Key {accounts}', 'venue'],
+  partner: ['#/partner', 'Partner', 'sync'], exec: ['#/exec', 'Overview', 'sun'],
 };
+
+/** Phone menu: five items named after the person's day, not the system. */
+export const NAV = {
+  rep: ['today', 'route', 'numbers', 'ask', 'more'],
+  salesman: ['sales', 'route', 'numbers', 'ask', 'more'],
+  manager: ['team', 'approvals', 'reports', 'ask', 'more'],
+  kam: ['kam', 'pipeline', 'numbers', 'ask', 'more'],
+  partner: ['partner', 'ask', 'more'],
+  admin: ['admin', 'team', 'reports', 'ask', 'more'],
+  exec: ['exec', 'team', 'reports', 'ask', 'more'],
+};
+
+/** Wide screens: the same day, grouped, with more room. Nothing is removed; the rest lives in More. */
+const SELL = ['Sell', ['accounts', 'pipeline', 'products', 'competitors']];
+export const SIDE = {
+  rep: [[null, ['today', 'route']], SELL, ['Track', ['numbers']], ['More', ['ask', 'admin', 'why', 'more']]],
+  salesman: [[null, ['sales', 'route']], SELL, ['Track', ['numbers']], ['More', ['ask', 'why', 'more']]],
+  manager: [[null, ['team', 'approvals']], ['Leads', ['reports', 'health']], SELL, ['More', ['ask', 'admin', 'why', 'more']]],
+  kam: [[null, ['kam']], SELL, ['Track', ['numbers']], ['More', ['ask', 'admin', 'why', 'more']]],
+  partner: [[null, ['partner']], ['More', ['ask', 'why', 'more']]],
+  admin: [[null, ['admin']], ['Leads', ['team', 'reports', 'approvals']], ['Sell', ['accounts', 'pipeline']], ['More', ['ask', 'why', 'more']]],
+  exec: [[null, ['exec']], ['Leads', ['team', 'reports']], ['Track', ['numbers']], ['More', ['ask', 'admin', 'why', 'more']]],
+};
+
+/** Which menu item a screen belongs to, so the menu always shows where you are. */
+export function navOwner(screen, persona, items) {
+  const own = {
+    stop: 'today', visit: 'today', wrap: 'today', brief: 'today', action: 'today', order: 'today', complete: 'today', account: 'accounts',
+    load: 'route', spot: 'competitors', manager: 'approvals', config: 'admin', agents: 'admin', system: 'admin', quality: 'admin',
+    'audit-trail': 'admin', 'rule-health': 'admin', pm: 'admin', problems: 'why', domains: 'why', companion: 'more', cover: 'more',
+  }[screen] || screen;
+  if (items.includes(own)) return own;
+  if (['stop', 'visit', 'wrap', 'brief', 'action', 'order', 'complete'].includes(screen) && items.includes(HOME[persona])) return HOME[persona];
+  return items.includes('more') ? 'more' : items[0];
+}
 
 /** Labels used outside a pack (setup screen before a pack is picked, presenter menu). */
 export const PERSONA_INFO = {

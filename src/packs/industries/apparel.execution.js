@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "No floor space",
+        "Margin too thin",
+        "{Contact} busy",
+        "Has a similar line",
+        "Waiting for next season"
+      ],
+      "stages": [
+        "Not pitched",
+        "Pitched",
+        "Samples seen",
+        "Said yes",
+        "On the floor",
+        "Reordered"
+      ],
+      "space": true,
+      "spaceWord": "floor",
+      "rivals": [
+        "Marlowe & Pike",
+        "Thread Union"
+      ],
+      "ownLabel": "Retailer own label",
+      "priceCompare": true,
+      "resale": true,
+      "bring": "Pack the samples",
+      "every": [
+        "Phone charged",
+        "Size guide and fabric swatches"
+      ],
+      "rightToWin": [
+        "margin",
+        "velocity",
+        "service",
+        "proof"
+      ]
+    },
     roles: { salesman: 'Online account rep', exec: 'Commercial director' },
     partner: null,
     consultative: ["dept", "boutique"],

@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "Capital budget is closed",
+        "Access or cost concern",
+        "{Contact} busy",
+        "Uses a similar device",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not discussed",
+        "Discussed",
+        "Evaluation",
+        "Approved",
+        "In use",
+        "Reordered"
+      ],
+      "space": false,
+      "spaceWord": "",
+      "rivals": [
+        "Clarion Medical",
+        "Ostrava Devices"
+      ],
+      "ownLabel": "Other suppliers",
+      "priceCompare": false,
+      "resale": false,
+      "bring": "Pack the kit",
+      "every": [
+        "Phone charged",
+        "Approved product information"
+      ],
+      "rightToWin": [
+        "service",
+        "support",
+        "access",
+        "compliance"
+      ]
+    },
     roles: { salesman: 'Inside sales rep', exec: 'Commercial director' },
     partner: null,
     consultative: ["hosp", "lab"],

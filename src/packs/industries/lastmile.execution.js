@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "Locked into another carrier",
+        "Rate too high",
+        "{Contact} busy",
+        "Has a similar service",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not pitched",
+        "Pitched",
+        "Trial parcels",
+        "Agreed",
+        "Shipping",
+        "Growing"
+      ],
+      "space": false,
+      "spaceWord": "",
+      "rivals": [
+        "Parcelpoint",
+        "Hopwise"
+      ],
+      "ownLabel": "Other carriers",
+      "priceCompare": false,
+      "resale": false,
+      "bring": "Prepare",
+      "every": [
+        "Phone charged",
+        "Service sheet and pickup times"
+      ],
+      "rightToWin": [
+        "service",
+        "support",
+        "proof",
+        "velocity"
+      ]
+    },
     roles: { salesman: 'Small business sales rep', exec: 'Commercial director' },
     partner: null,
     consultative: ['merchants'],

@@ -175,6 +175,30 @@ Decision: **no industry dropdown in the app header.** Prospects would see it dur
 
 Priority: P0 = in prototype v1, P1 = next iteration, P2 = later.
 
+
+### 9.0 Rep front door (navigation and screen rules)
+
+Status: built in the prototype, sample data only. Source: external design review "3 simpler rep home screens".
+
+| ID | Requirement | Priority |
+|---|---|---|
+| F1 | Phone menu for reps: Today, Route, Numbers, Ask, More. Leads: My team, Approvals, Reports, Ask, More. Admins: Admin, My team, Reports, Ask, More. The menu is the same on every screen | P0 |
+| F2 | Desktop sidebar groups: Today and My route; Sell ({Accounts}, Pipeline, New {offerings}, Competitors); Track (My numbers); Leads (My team, Reports); More (Admin, Why it changed). Leads and Admin groups show by persona | P0 |
+| F3 | Every screen answers five questions in order: how am I doing, what needs me, where do I go, what do I say, what happens next | P0 |
+| F4 | One main number per screen. Every number shows why it is that number and what to do next | P0 |
+| F5 | Stop brief (`#/stop/<id>`): contact and their usual hours, three tiles, what is bugging them, where the sale stands, talking point, what to do. The full approve, adjust, override review stays one tap away at `#/brief/<id>` | P0 |
+| F6 | In the visit (`#/visit/<id>`) each task is "Said yes" or "Not yet" plus one of five pack reasons. "Said yes" records an approval; "Not yet" records an override with the reason. Governance and the audit trail are unchanged | P0 |
+| F7 | Wrap-up (`#/wrap/<id>`): what was agreed, order lines checked against the pack rules, one send button, effect on the month | P0 |
+| F8 | Load list (`#/load`): what to bring for today's stops, with the safety check. Pack word for the action ("Load the car", "Prepare") | P0 |
+| F9 | Competitors (`#/competitors`) and display-space check (`#/spot/<id>`): share, price check only where the pack allows price comparison, rival moves and the right to win. Rival names are fictional | P0 |
+| F10 | Lead screens: My team (`#/team`) with who needs help and why, Reports (`#/reports`) with a plain-words question answered from data, Cover a {territory} (`#/cover`) | P0 |
+| F11 | Settings (trade channel, route to market) live in Admin (`#/admin`). Stops show a plain tag only | P0 |
+| F12 | Nothing is removed. "Why it changed" (`#/why`) maps every old section to where it lives now | P0 |
+| F13 | One brand color; red and amber only for real problems; tap targets at least 44 px | P0 |
+| F14 | Rep pack block per industry: five "not yet" reasons, six sale stages, display-space flag and word, two fictional rivals, price-compare and resale flags, right-to-win kinds. Pharma, medical devices and animal health never compare prices and make no product claims | P0 |
+
+Not built, on purpose: commission (no pay-plan data), weather and road closures on Today (no data source), live photo recognition (the display-space check is simulated). The 6-month history, deal stages, contact hours and rival data are generated sample data.
+
 ### 9.1 Rep experience
 
 | ID | Requirement | Priority |

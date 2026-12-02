@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "No shelf space",
+        "Price too high",
+        "{Contact} busy",
+        "Has a similar item",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not pitched",
+        "Pitched",
+        "Tasted",
+        "Said yes",
+        "On shelf",
+        "Reordered"
+      ],
+      "space": true,
+      "spaceWord": "shelf",
+      "rivals": [
+        "Zestora",
+        "Kelbrook"
+      ],
+      "ownLabel": "Store brand",
+      "priceCompare": true,
+      "resale": true,
+      "bring": "Load the car",
+      "every": [
+        "Phone charged and a car charger",
+        "Business cards and order sheets"
+      ],
+      "rightToWin": [
+        "margin",
+        "velocity",
+        "service",
+        "proof"
+      ]
+    },
     roles: { salesman: 'Distributor salesman', exec: 'Commercial director', partner: 'Distributor manager' },
     partner: "distributor",
     consultative: ["super"],

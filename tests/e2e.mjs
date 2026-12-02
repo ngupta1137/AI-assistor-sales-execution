@@ -94,7 +94,8 @@ async function repFlow(browser, ind, c) {
     ok(new RegExp(`\\d ${DIST[c.id] || 'km'}\\b`).test(today), `${label}: distances should be in ${DIST[c.id] || 'km'}`);
     const ids = await page.$$eval('.acc-row', (as) => as.map((a) => a.dataset.account));
     ok(ids.length >= 6 && ids.length <= 8, `${label}: ${ids.length} planned, need 6 to 8`);
-    const first = ids[0];
+    // Today lists stops in route order. The flow test uses the top-value {account} (agent rank 1), as before.
+    const first = (await page.$eval('.acc-row[data-rank="1"]', (a) => a.dataset.account).catch(() => null)) || ids[0];
     const firstName = await page.$eval(`[data-account="${first}"] .row-main b`, (e) => e.textContent);
 
     // Every brief, action, account, order and complete screen: text checks.
@@ -216,7 +217,7 @@ async function repFlow(browser, ind, c) {
     ok(!!(await page.$('#next-brief')), `${label}: next best account missing`);
     await checkText(page, ind, `${label} complete`);
     await go(page, '#/today');
-    ok((await page.innerText(`[data-account="${first}"]`)).includes('Done'), `${label}: Today should mark the visit done`);
+    ok((await page.getAttribute(`[data-account="${first}"]`, 'data-done')) === 'true', `${label}: Today should mark the visit done`);
 
     // P1 Route plan: closing an account re-plans the rest.
     await go(page, '#/route');
@@ -246,6 +247,8 @@ async function repFlow(browser, ind, c) {
     ok(!!(await page.$('[data-region="presenter"]')), `${label}: Shift+D did not open the presenter menu`);
     ok((await page.innerText('[data-region="presenter"]')).includes('Presenter menu'), `${label}: presenter menu must render`);
     await page.selectOption('#p-persona', 'manager');
+    await page.waitForSelector('[data-screen="team"]');
+    await go(page, '#/manager');
     await page.waitForSelector('[data-screen="manager"]');
     const mgr = await checkText(page, ind, `${label} manager`);
     const live = await page.$$eval('.exception.live', (e) => e.map((x) => ({ kind: x.dataset.kind, text: x.innerText })));
@@ -319,6 +322,8 @@ async function repFlow(browser, ind, c) {
     // Admin persona via presenter.
     await page.keyboard.press('Shift+D');
     await page.selectOption('#p-persona', 'admin');
+    await page.waitForSelector('[data-screen="admin"]');
+    await go(page, '#/config');
     await page.waitForSelector('[data-screen="config"]');
     await checkText(page, ind, `${label} admin home`);
     stats.flows++;
@@ -330,7 +335,7 @@ async function repFlow(browser, ind, c) {
 }
 
 /** Direct links for every non-rep persona the pack offers; partner only where a partner takes the order. */
-const HOMES = { salesman: 'sales', manager: 'manager', kam: 'kam', partner: 'partner', admin: 'config', exec: 'exec' };
+const HOMES = { salesman: 'sales', manager: 'team', kam: 'kam', partner: 'partner', admin: 'admin', exec: 'exec' };
 async function personaLinks(browser, ind, c) {
   const list = ['salesman', 'manager', 'kam', ...(ind.execution.partner ? ['partner'] : []), 'admin', 'exec'];
   {
@@ -362,6 +367,7 @@ async function personaLinks(browser, ind, c) {
         ok(!!(await page.$('#life-done')), `${label}: new account reaches the full loop`);
       }
       if (persona === 'exec') ok((await page.$eval('#value-result', (e) => e.dataset.value)) === '0', `${label}: value calculator starts at zero, no supplied result`);
+      if (persona === 'manager') { ok((await page.$$('.rep-row')).length >= 1, `${label}: team view needs reps`); await go(page, '#/manager'); }
       if (persona === 'manager') ok((await page.$$('.exception')).length >= 3, `${label}: exception queue needs sample items`);
     } catch (e) { failures.push(`${label}: ${e.message.split('\n').slice(0, 3).join(' | ')}`); } finally { await context.close(); }
   }
@@ -463,7 +469,7 @@ async function layoutChecks(browser) {
         const id = await page.$eval('.acc-row', (a) => a.dataset.account);
         await go(page, `#/brief/${id}`);
         const act = await page.$eval('[data-kind="action"]', (e) => e.dataset.item);
-        for (const h of ['#/today', `#/brief/${id}`, `#/action/${act}`, `#/order/${id}`, `#/complete/${id}`, `#/account/${id}`, '#/route', '#/ask', '#/agents', '#/config', '#/problems', '#/manager', '#/system', '#/system/flows/standard', '#/system/day/consultative', '#/system/day/orderLed', '#/system/activation', '#/system/scorecard', '#/system/more', '#/sales', '#/sales/new', '#/health', '#/kam', '#/partner', '#/exec', '#/setup']) {
+        for (const h of ['#/today', `#/brief/${id}`, `#/action/${act}`, `#/order/${id}`, `#/complete/${id}`, `#/account/${id}`, '#/route', '#/ask', '#/agents', '#/config', '#/problems', '#/manager', '#/system', '#/system/flows/standard', '#/system/day/consultative', '#/system/day/orderLed', '#/system/activation', '#/system/scorecard', '#/system/more', '#/sales', '#/sales/new', '#/health', '#/kam', '#/partner', '#/exec', '#/setup', `#/stop/${id}`, `#/visit/${id}`, `#/wrap/${id}`, `#/spot/${id}`, '#/load', '#/numbers', '#/more', '#/admin', '#/accounts', '#/pipeline', '#/products', '#/competitors', '#/cover', '#/team', '#/reports', '#/why']) {
           await go(page, h);
           const r = await page.evaluate(() => {
             const doc = document.documentElement;

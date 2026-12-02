@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "No room on the wall",
+        "Price too high",
+        "{Contact} busy",
+        "Already stocks a similar part",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not pitched",
+        "Pitched",
+        "Trial order",
+        "Said yes",
+        "On the wall",
+        "Reordered"
+      ],
+      "space": true,
+      "spaceWord": "parts wall",
+      "rivals": [
+        "Gearline",
+        "Torvik"
+      ],
+      "ownLabel": "Distributor own brand",
+      "priceCompare": true,
+      "resale": true,
+      "bring": "Load the van",
+      "every": [
+        "Phone charged and a car charger",
+        "Fitment guide"
+      ],
+      "rightToWin": [
+        "margin",
+        "velocity",
+        "service",
+        "proof"
+      ]
+    },
     roles: { salesman: 'Workshop sales rep', exec: 'Commercial director', partner: 'Distributor manager' },
     partner: "distributor",
     consultative: ["fleet", "retail"],

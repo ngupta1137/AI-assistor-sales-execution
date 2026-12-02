@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "No space in the yard",
+        "Price too high",
+        "{Contact} busy",
+        "Stocks a similar product",
+        "Waiting for the next project"
+      ],
+      "stages": [
+        "Not pitched",
+        "Pitched",
+        "Sample left",
+        "Said yes",
+        "In stock",
+        "Reordered"
+      ],
+      "space": true,
+      "spaceWord": "aisle",
+      "rivals": [
+        "Stonecrest",
+        "Brickhale"
+      ],
+      "ownLabel": "Merchant own brand",
+      "priceCompare": true,
+      "resale": true,
+      "bring": "Load the van",
+      "every": [
+        "Phone charged and a car charger",
+        "Spec sheets and price list"
+      ],
+      "rightToWin": [
+        "margin",
+        "velocity",
+        "service",
+        "proof"
+      ]
+    },
     roles: { salesman: 'Dealer sales officer', exec: 'Commercial director' },
     partner: null,
     consultative: ["project", "contractor"],

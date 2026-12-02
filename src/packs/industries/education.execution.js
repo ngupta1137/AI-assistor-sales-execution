@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "Course list is set for this term",
+        "Price too high for students",
+        "{Contact} busy",
+        "Uses a similar title",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not discussed",
+        "Discussed",
+        "Review copy sent",
+        "Adopted",
+        "In use",
+        "Re-adopted"
+      ],
+      "space": false,
+      "spaceWord": "",
+      "rivals": [
+        "Lanternhouse",
+        "Quillmark"
+      ],
+      "ownLabel": "Other publishers",
+      "priceCompare": false,
+      "resale": false,
+      "bring": "Pack the bag",
+      "every": [
+        "Phone and laptop charged",
+        "Review copies"
+      ],
+      "rightToWin": [
+        "service",
+        "support",
+        "proof",
+        "access"
+      ]
+    },
     roles: { salesman: 'Retail sales rep', exec: 'Sales director' },
     partner: null,
     consultative: ["schools", "training"],

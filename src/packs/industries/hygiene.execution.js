@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "Budget is set for the year",
+        "Price too high",
+        "{Contact} busy",
+        "Uses a similar product",
+        "Wants to wait"
+      ],
+      "stages": [
+        "Not pitched",
+        "Pitched",
+        "Trial running",
+        "Agreed",
+        "In use",
+        "Reordered"
+      ],
+      "space": false,
+      "spaceWord": "",
+      "rivals": [
+        "Cleanbay",
+        "Purevale"
+      ],
+      "ownLabel": "Other suppliers",
+      "priceCompare": true,
+      "resale": false,
+      "bring": "Pack the kit",
+      "every": [
+        "Phone charged",
+        "Safety data sheets"
+      ],
+      "rightToWin": [
+        "service",
+        "support",
+        "proof",
+        "compliance"
+      ]
+    },
     roles: { salesman: 'Hospitality account rep', exec: 'Commercial director' },
     partner: null,
     consultative: ["contractors", "facilities"],

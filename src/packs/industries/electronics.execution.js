@@ -4,6 +4,44 @@
 /** @type {{execution: import('../schema.js').ExecutionContent}} */
 export default {
   execution: {
+    // Rep front door: objections for "Not yet", deal stages, fictional rivals, what to bring.
+    rep: {
+      "notYet": [
+        "No display space",
+        "Margin too thin",
+        "{Contact} busy",
+        "Has a similar model",
+        "Waiting for the next launch"
+      ],
+      "stages": [
+        "Not pitched",
+        "Pitched",
+        "Demo done",
+        "Said yes",
+        "On display",
+        "Reordered"
+      ],
+      "space": true,
+      "spaceWord": "display",
+      "rivals": [
+        "Voltrex",
+        "Norvane"
+      ],
+      "ownLabel": "Retailer own range",
+      "priceCompare": true,
+      "resale": true,
+      "bring": "Pack the kit",
+      "every": [
+        "Phone and demo unit charged",
+        "Spare display cables"
+      ],
+      "rightToWin": [
+        "margin",
+        "velocity",
+        "service",
+        "proof"
+      ]
+    },
     roles: { salesman: 'Multi-brand sales rep', exec: 'Commercial director', partner: 'Distributor manager' },
     partner: "distributor",
     consultative: ["chain"],

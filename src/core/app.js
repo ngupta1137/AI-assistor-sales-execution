@@ -20,7 +20,8 @@ import { renderSyncModal, syncActions } from './telemetry.js';
 export { rolePanel } from './role-panel.js';
 import { renderAssistant, syncContext, afterRender, onKeydown, newAssistantState } from './assistant/ui.js';
 import { LIVE_ENABLED } from './assistant/provider.js';
-import { PERSONAS, HOME, NAV, roleKey as roleKeyOf, titleFor, personFor, validPersona } from './personas.js';
+import { PERSONAS, HOME, NAV, NAV_ITEMS, SIDE, navOwner, roleKey as roleKeyOf, titleFor, personFor, validPersona } from './personas.js';
+import { deals } from './rep/insights.js';
 import { UI_LANGUAGES, getActiveLang, isRtl, tr } from './i18n.js';
 import { getChannel, getRtm } from './channels.js';
 import { renderCsvMapperModal, csvMapperActions } from './screens/csv-mapper.js';
@@ -289,6 +290,19 @@ export function render() {
   afterRender(app);
 }
 
+/** Small counts beside sidebar items: stops today, accounts, open pipeline, new offerings, goal pace. */
+function navCount(ctx, id) {
+  try {
+    if (id === 'route') return String(ctx.data.planned.filter((p) => !ctx.m.closedToday(p.accountId)).length);
+    if (id === 'accounts') return String(ctx.data.accounts.length);
+    if (id === 'products') return String((ctx.industry.offerings || []).filter((o) => o.status === 'new').length || '');
+    if (id === 'pipeline') return ctx.fmt.moneyShort(deals(ctx).filter((d) => d.stage < 5).reduce((s, d) => s + d.value, 0));
+    if (id === 'numbers') return `${Math.round((ctx.data.territory.achieved / ctx.data.territory.target) * 100)}%`;
+    if (id === 'approvals') { const n = ctx.m.exceptions().filter((e) => !e.acknowledged).length; return n ? String(n) : ''; }
+  } catch { /* counts are a convenience */ }
+  return '';
+}
+
 function screenTitleFor(ctx, name) {
   const titles = {
     today: ctx.t("Today's Schedule"),
@@ -479,13 +493,17 @@ function shell(ctx, name, result) {
       </div>
       <button class="icon-btn sm" data-act="dismiss-denial" aria-label="Dismiss">${icon('x', 16)}</button>
     </div>` : '';
-  const nav = NAV[ctx.persona].map(([id, label, ic]) => {
-    const firstBrief = ctx.m.nextAccount(null)?.accountId || data.planned[0].accountId;
-    const href = id === 'brief' ? `#/brief/${firstBrief}` : `#/${id}`;
-    const active = name === id || (id === 'brief' && ['brief', 'action', 'order', 'complete'].includes(name)) || (id === 'today' && ['account', 'route', 'ask'].includes(name)) || (id === 'config' && (name === 'problems' || name === 'domains' || (name === 'system' && !NAV[ctx.persona].some(([n]) => n === 'system')))) || (id === 'sales' && name === 'sales');
-    const displayLabel = tr(label, ctx.lang || 'en');
-    return `<a class="tab${active ? ' on' : ''}" href="${href}" data-nav="${id}"${active ? ' aria-current="page"' : ''}><span class="tab-ic">${icon(ic, 22)}</span><span>${esc(displayLabel)}</span></a>`;
-  }).join('');
+  const navItem = (id, cls, owner) => {
+    const [href, label, ic] = NAV_ITEMS[id];
+    const on = owner === id;
+    const count = cls === 'side' ? navCount(ctx, id) : '';
+    return `<a class="tab${on ? ' on' : ''}" href="${href}" data-nav="${id}"${on ? ' aria-current="page"' : ''}><span class="tab-ic">${icon(ic, 22)}</span><span>${esc(tr(t(label), ctx.lang || 'en'))}</span>${count ? `<span class="side-count">${esc(count)}</span>` : ''}</a>`;
+  };
+  const phoneItems = NAV[ctx.persona];
+  const sideGroups = SIDE[ctx.persona];
+  const sideItems = sideGroups.flatMap((g) => g[1]);
+  const nav = `<div class="phone-tabs">${phoneItems.map((id) => navItem(id, 'phone', navOwner(name, ctx.persona, phoneItems))).join('')}</div>
+    <div class="side-groups">${sideGroups.map(([title, ids]) => `${title ? `<div class="side-title">${esc(t(title))}</div>` : ''}${ids.map((id) => navItem(id, 'side', navOwner(name, ctx.persona, sideItems))).join('')}`).join('')}</div>`;
   const prepared = app.config.prepared ? `<div class="prepared-band" id="prepared">Prepared for ${esc(app.config.prepared)}</div>` : '';
   const offlineText = tr('Offline mode active. Local AES-256 encrypted storage.', ctx.lang || 'en');
   const goOnlineText = tr('Go online', ctx.lang || 'en');
@@ -514,12 +532,11 @@ function shell(ctx, name, result) {
           <span class="mark mark-brand">${icon(ctx.industry.icon, 20)}</span>
           <div class="sidebar-brand-text">
             <span class="sidebar-brand-title">AI Assistor</span>
-            <span class="sidebar-brand-sub">GOVERNED SALES EXECUTION</span>
+            <span class="sidebar-brand-sub">Sell smarter, every stop</span>
           </div>
         </button>
         <div class="sidebar-industry-pill">${esc(ctx.industry.name)} · ${esc(ctx.country.id)}</div>
       </div>
-      <div class="sidebar-section-title">WORKSPACE</div>
       <div class="sidebar-nav-list">${nav}</div>
       <div class="sidebar-footer">
         <button class="sidebar-foot-item" data-act="open-guide" aria-label="Architecture and policy guide">

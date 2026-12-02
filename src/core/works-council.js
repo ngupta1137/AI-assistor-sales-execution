@@ -99,7 +99,7 @@ export function renderWorksCouncilCard(app, ctx) {
         <span style="font-size:12px;font-weight:700;color:var(--ink)">German Works Council (Betriebsrat) Privacy Mode:</span>
         ${active ? pill('Active · BetrVG &sect; 87 Compliant', 'good') : pill('Standard Mode', 'muted')}
       </div>
-      <button class="btn ${active ? 'primary' : 'secondary'} sm" data-act="toggle-works-council" style="min-height:28px;font-size:11px">
+      <button class="btn ${active ? 'primary' : 'secondary'} sm" data-act="toggle-works-council" style="font-size:11px">
         ${icon('shield', 14)} ${active ? 'Disable Works Council Mode' : 'Enable Works Council Mode'}
       </button>
     </div>
