@@ -35,6 +35,8 @@ function newSession() {
   };
 }
 
+const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+
 export function getSession(key) {
   if (sessions.has(key)) return sessions.get(key);
   const storage = getAppStorage();
@@ -42,8 +44,11 @@ export function getSession(key) {
   if (serialized) {
     try {
       const parsed = JSON.parse(serialized);
-      sessions.set(key, parsed);
-      return parsed;
+      // Saved decisions belong to one working day; a new day starts a fresh session.
+      if (parsed && parsed.day === dayKey() && parsed.s) {
+        sessions.set(key, parsed.s);
+        return parsed.s;
+      }
     } catch {
       // Fallback on parse failure
     }
@@ -57,7 +62,7 @@ export function persistSession(key) {
   const s = sessions.get(key);
   if (s) {
     try {
-      getAppStorage().setItem(`session_${key}`, JSON.stringify(s));
+      getAppStorage().setItem(`session_${key}`, JSON.stringify({ day: dayKey(), s }));
     } catch {
       // Ignore serialization issues
     }

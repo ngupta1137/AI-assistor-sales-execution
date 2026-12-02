@@ -199,6 +199,19 @@ Status: built in the prototype, sample data only. Source: external design review
 
 Not built, on purpose: commission (no pay-plan data), weather and road closures on Today (no data source), live photo recognition (the display-space check is simulated). The 6-month history, deal stages, contact hours and rival data are generated sample data.
 
+### 9.0b Your data: pilot import and offline (built)
+
+Status: built and tested. Data never leaves the browser.
+
+| ID | Requirement | Status |
+|---|---|---|
+| D1 | Admin > Your data: download two CSV templates (customers, orders), pick two files, see a validation report (errors, warnings, columns found), then "Use this data" or "Back to sample data" | Built |
+| D2 | Forgiving import: comma, semicolon or tab files; quoted fields; ERP column names (CustomerNo, SoldTo, InvoiceDate, NetValue, Material and others, in `src/packs/import-schema.js`); US or day-first dates; currency and European number formats; row-level warnings instead of failures | Built |
+| D3 | Real-data territory: sales = last 12 months before the latest order; potential = 75th percentile of the same segment (or sales + 15%); tiers by rank; last contact from visits and orders; last three orders; order drafts from the customer's own products when names match the catalogue; action values capped at a quarter of the gap | Built (rules, not models) |
+| D4 | Honesty on real data: no invented contact hours; playbook ideas labelled "not facts from your data"; goal and month to date labelled sample | Built |
+| D5 | Offline: network-first service worker with a per-build cache; the app, the import and the day's decisions survive a reload with no connection | Built (not encrypted; no server sync yet) |
+| D6 | Limits: one import per browser for one industry and country; browser storage (about 5 MB, enough for a territory); no encryption; no server sync; contacts, KPIs, team and targets stay sample until those files exist | Known |
+
 ### 9.1 Rep experience
 
 | ID | Requirement | Priority |

@@ -10,7 +10,7 @@ import { getTenantManager } from './tenant/tenant-config.js';
 import { getAuthManager } from './auth/auth-manager.js';
 import { createText, esc } from './text.js';
 import { createFormat } from './format.js';
-import { createModel, resetSessions } from './state.js';
+import { createModel, resetSessions, persistSession } from './state.js';
 import { generateCompanion } from './companion/data.js';
 import { createCompanionModel } from './companion/model.js';
 import { icon } from './icons.js';
@@ -591,6 +591,8 @@ function handle(e, type) {
   if (ctx) { ctx.ui = app.ui; ctx.persona = app.config.persona; ctx.app = app; }
   const keepScroll = document.getElementById('screen')?.scrollTop;
   const result = fn({ ctx, app, el, value: el.value, data: el.dataset, event: e, api: { navigate, configure, resetDemo, render, syncUrl: () => writeUrl() } });
+  // Decisions survive a reload or a lost connection: saved in this browser after every action.
+  if (ctx && type !== 'input') persistSession(ctx.data.seedKey);
   if (result !== false) {
     if (result !== 'nav') app.scrollTop = keepScroll;
     render();

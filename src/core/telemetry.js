@@ -349,12 +349,12 @@ export function renderSyncModal(app, ctx) {
             ${app.offline ? pill('Offline: queued', 'warn') : pill('Online', 'info')}
           </div>
           <p class="small muted" style="margin-bottom:8px">
-            Designed, shown as a simulation. In this prototype, queued changes are held in memory for this session and are not encrypted. A real outbox with encrypted storage is on the roadmap.
+            Built: the app loads without signal and saves every decision in this browser. Not built yet: a server to sync with, so this outbox is a simulation. Data in the browser is not encrypted.
           </p>
           <div class="facts" style="margin-bottom:10px">
             <div><small>Pending outbox</small><b>${(app.offlineQueue || []).length} transactions</b></div>
-            <div><small>Local storage</small><b>Browser memory (prototype)</b></div>
-            <div><small>Durability</small><b>This session only</b></div>
+            <div><small>Local storage</small><b>This browser, not encrypted</b></div>
+            <div><small>Durability</small><b>Survives reload, same day</b></div>
           </div>
           <button class="btn secondary sm" data-act="toggle-offline" style="min-height:var(--tap);width:100%">
             ${app.offline ? 'Restore network connectivity & flush outbox' : 'Simulate offline field mode'}
