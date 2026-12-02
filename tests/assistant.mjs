@@ -183,6 +183,8 @@ async function stateTest(browser) {
       const reason = await page.$eval(`#item-${items[2]} .decided .note`, (e) => e.textContent);
       await page.keyboard.press('Shift+D');
       await page.selectOption('#p-persona', 'manager');
+      await page.waitForSelector('[data-screen="team"]');
+      await go(page, '#/manager');
       await page.waitForSelector('[data-screen="manager"]');
       await page.click('#as-launcher');
       await ask(page, 'What needs my attention?');

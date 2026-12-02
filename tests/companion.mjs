@@ -56,7 +56,8 @@ async function switchPersona(page, persona) {
   await blur(page);
   await page.keyboard.press('Shift+D');
   await page.selectOption('#p-persona', persona);
-  await page.waitForSelector(`[data-screen="${persona === 'rep' ? 'today' : 'manager'}"]`);
+  await page.waitForSelector(`[data-screen="${persona === 'rep' ? 'today' : 'team'}"]`);
+  if (persona !== 'rep') { await go(page, '#/manager'); await page.waitForSelector('[data-screen="manager"]'); }
 }
 
 async function checkText(page, ind, where) {
@@ -99,7 +100,7 @@ async function sweep(browser, ind, c) {
           ok(/Field enabler/i.test(txt) && /Sales Companion/.test(txt), `${page._label}: hub rendered`);
           ok((await page.$$('[data-pillar]')).length === 3, `${page._label}: three pillars`);
           ok((await page.$$('.powered')).length >= 6, `${page._label}: Powered by rows`);
-          ok(!!(await page.$('[data-nav="companion"].on')), `${page._label}: Companion tab must be active`);
+          ok(!!(await page.$('[data-nav="more"].on, [data-nav="companion"].on')), `${page._label}: Companion lives under More, so More must be active`);
         } else if (v === 'pitch') {
           ok((await page.$$('#pitch-points [data-source]')).length >= 3, `${page._label}: each pitch point shows its source`);
           ok(!(await page.$('[data-withheld]')), `${page._label}: a pitch point was withheld`);

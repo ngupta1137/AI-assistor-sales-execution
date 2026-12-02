@@ -3,6 +3,7 @@
 // Rule-based scoring only. No real data, no models.
 
 import { createRng } from '../core/rng.js';
+import { toUkSpelling } from '../core/text.js';
 
 export const AGENTS = [
   { id: 'planner', name: 'Visit Planner', level: 3 },
@@ -144,7 +145,8 @@ export function generate(industry, country, { today = new Date(), fmt } = {}) {
   const event = nextEvent(country, today);
 
   const accountName = (type, area, segCity) => {
-    const words = (type.words[country.nameLang] || type.words.en);
+    // Names use the country's spelling at birth, so every screen and the assistant show the same name.
+    const words = (type.words[country.nameLang] || type.words.en).map((w) => (country.spelling === 'uk' ? toUkSpelling(w) : w));
     const style = type.naming || 'business';
     const patterns = country.patterns[style] || country.patterns.business;
     for (let i = 0; i < 30; i++) {
