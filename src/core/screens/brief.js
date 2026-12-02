@@ -180,6 +180,22 @@ function renderItem(ctx, it, isNext, a, itemIndex) {
   const valueText = it.value > 0 ? `Est. ${fmt.money(it.value)}` : it.kind === 'plan' ? `${v.fits} of ${v.total} actions fit` : 'Value set by people';
   const stateLabel = { pending: ['To review', 'warn'], approved: ['Approved', 'good'], adjusted: ['Adjusted', 'info'], overridden: ['Overridden', 'muted'], paused: ['Paused', 'muted'] }[state];
 
+  // Less on screen: only the item in focus (the next one to decide, or the one tapped) shows its controls.
+  // Every other item is one line: what it is, what it is worth, where it stands. A tap opens it.
+  const inFocus = (ui.focusItem ? ui.focusItem === it.id : isNext) || (open && open.id === it.id);
+  if (!inFocus) {
+    const leadC = it.kind === 'plan' ? icon('route', 16) : it.kind === 'order' ? icon('cart', 16) : it.rank;
+    const detailC = d ? (d.status === 'adjusted' ? t(d.choice) : d.status === 'overridden' ? `${t(d.reason)}. Routed to ${overrideRecipient(ctx, it, d.reason)}.` : '') : '';
+    return `<article class="item compact ${state}" id="item-${it.id}" data-item="${it.id}" data-kind="${it.kind}" data-state="${state}">
+      <button class="item-row" data-act="focus-item" data-id="${it.id}" aria-label="${esc(t('Open: {title}', { title: t(it.title, v) }))}">
+        <span class="rank">${leadC}</span>
+        <span class="row-main"><b>${esc(t(it.title, v))}</b><small class="tnum">${esc(valueText)}</small></span>
+        ${pill(stateLabel[0], stateLabel[1])}
+      </button>
+      ${d && (detailC || d.note) ? `<div class="decided compact-note">${detailC ? `<span class="note">${esc(detailC)}</span>` : ''}${d.note ? `<span class="note">Note: ${esc(d.note)}</span>` : ''}</div>` : ''}
+    </article>`;
+  }
+
   // G2 Rule metadata and status chips
   const rule = m.ruleForItem(it);
   const flag = m.getFlag(it.id);
@@ -515,6 +531,7 @@ export function render(ctx, [accountId]) {
     </div>
 
     <div class="grid-secondary">
+      <details class="fold" id="brief-tools"${['tablet', 'desktop'].includes(ctx.app?.vp) ? ' open' : ''}><summary>${esc(t('{Visit} tools and objective'))}<span class="sum-end">${esc(t(OBJ))}</span></summary>
       <div class="card tight" style="margin-bottom:var(--s2)">
         <div class="section-head" style="margin-bottom:6px">
           <b>${esc(t('Call objective'))}</b>
@@ -570,6 +587,7 @@ export function render(ctx, [accountId]) {
           </div>
         </div>
       ` : ''}
+      </details>
     </div>
   </div>
   <p class="foot-note">${a.fromImport ? 'Rule-based scoring on your file.' : 'Rule-based scoring on generated data.'} Confidence describes the rules, not a chance of a sale.</p>`;
@@ -658,7 +676,7 @@ export const actions = {
   'close-deck': ({ ctx }) => { (ctx.ui ||= {}).pitchDeckOpen = false; },
   'deck-prev': ({ ctx }) => { const ui = (ctx.ui ||= {}); ui.deckSlide = Math.max(1, (ui.deckSlide || 1) - 1); },
   'deck-next': ({ ctx }) => { const ui = (ctx.ui ||= {}); ui.deckSlide = Math.min(3, (ui.deckSlide || 1) + 1); },
-  decide: ({ ctx, data }) => { ctx.m.decide(data.id, { status: data.status }); ctx.ui.panel = null; },
+  decide: ({ ctx, data }) => { ctx.m.decide(data.id, { status: data.status }); ctx.ui.panel = null; ctx.ui.focusItem = null; },
   panel: ({ ctx, data }) => { ctx.ui.panel = { id: data.id, kind: data.kind }; },
   'panel-close': ({ ctx }) => { ctx.ui.panel = null; },
   'pick-reason': ({ ctx, value }) => { if (ctx.ui.panel) { ctx.ui.panel.note = currentNote(ctx, ctx.ui.panel.id); ctx.ui.panel.reason = value; } },
@@ -668,13 +686,13 @@ export const actions = {
     const p = ctx.ui.panel;
     if (!p || !p.reason) return false;
     ctx.m.decide(data.id, { status: 'overridden', reason: p.reason, note: currentNote(ctx, data.id) }, { persona: ctx.persona, screen: 'brief' });
-    ctx.ui.panel = null;
+    ctx.ui.panel = null; ctx.ui.focusItem = null;
   },
   'save-adjust': ({ ctx, data }) => {
     const p = ctx.ui.panel;
     if (!p || !p.choice) return false;
     ctx.m.decide(data.id, { status: 'adjusted', choice: p.choice, note: currentNote(ctx, data.id) });
-    ctx.ui.panel = null;
+    ctx.ui.panel = null; ctx.ui.focusItem = null;
   },
   undo: ({ ctx, data }) => { ctx.m.undo(data.id); },
   'approve-all': ({ ctx, data }) => {
