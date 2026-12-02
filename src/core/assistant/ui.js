@@ -202,6 +202,8 @@ export function renderAssistant(app, ctx, route) {
   const st = stateOf(app);
   const setup = !ctx;
   if (route.name === 'ask' && ctx) return '';
+  // Pilot on a customer's own data: the assistant answers from the sample scenario, so it is not offered.
+  if (ctx?.data?.imported) return '';
   const label = setup ? 'About this demo' : 'Ask AI';
   const launcher = `<button class="as-launcher" id="as-launcher" data-act="as-open" aria-haspopup="dialog" aria-expanded="${st.open}">${icon('ask', 20)}<span>${label}</span></button>`;
   if (!st.open) return launcher;

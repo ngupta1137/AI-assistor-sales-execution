@@ -40,7 +40,8 @@ import * as cover from './cover.js';
 import * as team from './team.js';
 import * as reports from './reports.js';
 import * as why from './why.js';
+import * as money from './money.js';
 
-export const SCREENS = { setup, today, brief, account, action, order, complete, manager, agents, config, problems, route, ask, companion, 'rule-health': ruleHealth, 'audit-trail': auditTrail, quality, pm, system, sales, health, kam, partner, exec, domains, stop, visit, wrap, load, numbers, more, admin, accounts, pipeline, products, competitors, spot, cover, team, reports, why };
+export const SCREENS = { setup, today, brief, account, action, order, complete, manager, agents, config, problems, route, ask, companion, 'rule-health': ruleHealth, 'audit-trail': auditTrail, quality, pm, system, sales, health, kam, partner, exec, domains, stop, visit, wrap, load, numbers, more, admin, accounts, pipeline, products, competitors, spot, cover, team, reports, why, money };
 
 export const ACTIONS = Object.assign({}, ...Object.values(SCREENS).map((s) => s.actions || {}));

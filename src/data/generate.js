@@ -6,6 +6,7 @@ import { createRng } from '../core/rng.js';
 import { toUkSpelling } from '../core/text.js';
 import { buildImportedAccounts, geoCentre, commonCity } from './imported.js';
 import { dataActionsFor } from '../core/data/data-actions.js';
+import { isHoldout } from '../core/data/ledger.js';
 
 export const AGENTS = [
   { id: 'planner', name: 'Visit Planner', level: 3 },
@@ -267,9 +268,15 @@ export function generate(industry, country, { today = new Date(), fmt, imported 
   const nPlan = rng.int(6, 8);
   // On real data the day follows what the file shows: the money in each customer's data actions, then the score.
   const dataActs = {};
-  if (imported) for (const a of accounts) dataActs[a.id] = dataActionsFor(a, a.peer || { total: 1, products: [] }, { nice, fmt });
+  // Every customer gets its flags (the Money Map shows them all). Holdout customers, a fixed share chosen by id,
+  // are never put in front of a rep, so the pilot can compare flagged-and-shown with flagged-and-not-shown.
+  if (imported) for (const a of accounts) {
+    a.flags = dataActionsFor(a, a.peer || { total: 1, products: [] }, { nice, fmt });
+    a.holdout = isHoldout(a.id, Number(pilot.holdoutPct) || 0);
+    dataActs[a.id] = a.holdout ? [] : a.flags;
+  }
   const priority = (a) => (imported ? (dataActs[a.id].reduce((s, x) => s + x.score, 0) * 10 + a.score / 100) : a.score + Math.min(a.lastVisitDays, 40) * 0.8 + rng.float(0, 14));
-  const scored = accounts.map((a) => ({ a, p: priority(a) })).sort((x, y) => y.p - x.p);
+  const scored = accounts.filter((a) => !a.holdout).map((a) => ({ a, p: priority(a) })).sort((x, y) => y.p - x.p);
   const plan = [];
   for (const seg of industry.segments) {
     const top = scored.find((s) => s.a.segmentId === seg.id && !plan.includes(s.a));

@@ -43,6 +43,14 @@ export function saveImport({ customers, orders, report }, { industryId, countryI
   }
 }
 
+/** Saves a record as it is (from a team file), keeping its id so every phone shares one dataset. */
+export function saveRecord(record) {
+  cached = record;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(record)); return { ok: true, record }; } catch {
+    return { ok: false, record, reason: 'This browser would not save the data (blocked or full). It is used for this session only.' };
+  }
+}
+
 export function clearImport() {
   cached = null;
   try { localStorage.removeItem(STORE_KEY); } catch { /* storage blocked */ }

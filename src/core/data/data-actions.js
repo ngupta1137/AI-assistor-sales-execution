@@ -105,7 +105,9 @@ export function dataActionsFor(a, peer, { nice, fmt }) {
   } else if (f.gapDays && f.daysSince >= f.gapDays) {
     out.push(item('d-reorder', f.avgOrder, confidence, { days: f.daysSince, gap: f.gapDays, overdue: f.daysSince - f.gapDays, n: Math.min(f.orderCount, 8) }));
   }
-  if (f.prior90 > 0 && f.orderCount >= 4) {
+  // A quiet {account} is already flagged as gone quiet; counting its drop too would count the same money twice.
+  const lapsed = out.some((x) => x.defId === 'd-lapsed');
+  if (!lapsed && f.prior90 > 0 && f.orderCount >= 4) {
     const pct = Math.round(((f.prior90 - f.recent90) / f.prior90) * 100);
     if (pct >= 25) out.push(item('d-drop', (f.prior90 - f.recent90) / 3, confidence, { pct, recent: fmt.money(Math.round(f.recent90)), prior: fmt.money(Math.round(f.prior90)) }));
   }

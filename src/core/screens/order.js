@@ -74,7 +74,7 @@ export function render(ctx, [accountId]) {
     <span class="eyebrow">${esc(t('{Order}'))}</span>
     <h1>${esc(a.name)}</h1>
     <p style="margin-top:8px">${agentTag('order')}</p>
-    <p class="small muted" style="margin-top:8px">${esc(lines.length ? t(`Draft with ${lines.length} suggested lines. Change any quantity. Nothing is sent until you submit.`) : t('No lines to suggest: none of the products in the file for this {account} match the catalogue.'))}</p>
+    <p class="small muted" style="margin-top:8px">${esc(lines.length ? t(`Draft with ${lines.length} suggested lines. Change any quantity. Nothing is sent until you submit.`) : t('No lines to suggest: none of the {offerings} in the file for this {account} match the catalog.'))}</p>
   </section>
   ${stopped && !st.submitted ? `<div class="notice warn">${icon('stop', 18)}<span>${esc(t('Order agent stopped. You can edit this draft. Submission is paused.'))}</span></div>` : ''}
   ${lines.length ? `<h2 style="margin-top:12px">Suggested lines</h2><ul class="group">${rows}</ul>` : ''}

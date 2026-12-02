@@ -118,7 +118,7 @@ export function buildContext(industryId, countryId, explicitLang) {
   const rtm = app.config?.rtm || 'dsd';
   const imported = activeImport(industryId, countryId);
   const pilot = imported ? loadSettings() : {};
-  const key = `${industryId}|${countryId}|${lang || 'en'}|${channel}|${rtm}|${imported ? `${imported.id}|${pilot.goal || ''}|${pilot.growthPct || 0}` : 'sample'}`;
+  const key = `${industryId}|${countryId}|${lang || 'en'}|${channel}|${rtm}|${imported ? `${imported.id}|${pilot.goal || ''}|${pilot.growthPct || 0}|${pilot.holdoutPct || 0}` : 'sample'}`;
   if (app.cache.has(key)) return app.cache.get(key);
   const industry = findIndustry(industryId);
   const country = findCountry(countryId);
@@ -320,6 +320,7 @@ function screenTitleFor(ctx, name) {
     sales: ctx.t('Sales Pipeline'),
     config: ctx.t('Governance Rules'),
     system: ctx.t('System Telemetry'),
+    money: ctx.t('Money map'),
   };
   return titles[name] || ctx.t('Workspace');
 }
@@ -503,8 +504,13 @@ function shell(ctx, name, result) {
     const count = cls === 'side' ? navCount(ctx, id) : '';
     return `<a class="tab${on ? ' on' : ''}" href="${href}" data-nav="${id}"${on ? ' aria-current="page"' : ''}><span class="tab-ic">${icon(ic, 22)}</span><span>${esc(tr(t(label), ctx.lang || 'en'))}</span>${count ? `<span class="side-count">${esc(count)}</span>` : ''}</a>`;
   };
-  const phoneItems = NAV[ctx.persona];
-  const sideGroups = SIDE[ctx.persona];
+  // On a customer's own data, screens that still run on the sample scenario (Ask) leave the navigation.
+  // Leads and admins get the Money map in its place.
+  const imp0 = !!ctx.data.imported;
+  const leadView = ['manager', 'admin', 'exec'].includes(ctx.persona);
+  const swap = (ids) => ids.flatMap((id) => (id !== 'ask' || !imp0 ? [id] : leadView ? ['money'] : []));
+  const phoneItems = swap(NAV[ctx.persona]);
+  const sideGroups = SIDE[ctx.persona].map(([title, ids]) => [title, swap(ids)]).filter(([, ids]) => ids.length);
   const sideItems = sideGroups.flatMap((g) => g[1]);
   const nav = `<div class="phone-tabs">${phoneItems.map((id) => navItem(id, 'phone', navOwner(name, ctx.persona, phoneItems))).join('')}</div>
     <div class="side-groups">${sideGroups.map(([title, ids]) => `${title ? `<div class="side-title">${esc(t(title))}</div>` : ''}${ids.map((id) => navItem(id, 'side', navOwner(name, ctx.persona, sideItems))).join('')}`).join('')}</div>`;

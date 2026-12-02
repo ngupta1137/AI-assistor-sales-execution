@@ -18,6 +18,7 @@ export const NAV_ITEMS = {
   approvals: ['#/manager', 'Approvals', 'check'], health: ['#/health', '{Account} health', 'heart'], admin: ['#/admin', 'Admin', 'shield'],
   why: ['#/why', 'Why it changed', 'sync'], sales: ['#/sales', 'Today', 'home'], kam: ['#/kam', 'Key {accounts}', 'venue'],
   partner: ['#/partner', 'Partner', 'sync'], exec: ['#/exec', 'Overview', 'sun'],
+  money: ['#/money', 'Money map', 'chart'],
 };
 
 /** Phone menu: five items named after the person's day, not the system. */
@@ -47,7 +48,7 @@ export const SIDE = {
 export function navOwner(screen, persona, items) {
   const own = {
     stop: 'today', visit: 'today', wrap: 'today', brief: 'today', action: 'today', order: 'today', complete: 'today', account: 'accounts',
-    load: 'route', spot: 'competitors', manager: 'approvals', config: 'admin', agents: 'admin', system: 'admin', quality: 'admin',
+    load: 'route', spot: 'competitors', money: 'money', manager: 'approvals', config: 'admin', agents: 'admin', system: 'admin', quality: 'admin',
     'audit-trail': 'admin', 'rule-health': 'admin', pm: 'admin', problems: 'why', domains: 'why', companion: 'more', cover: 'more',
   }[screen] || screen;
   if (items.includes(own)) return own;

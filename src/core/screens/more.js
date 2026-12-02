@@ -4,6 +4,13 @@
 import { esc, icon, initials } from '../ui.js';
 import { personFor } from '../personas.js';
 import { repOf } from '../rep/insights.js';
+import { submittedOrders, ordersCsv } from '../rep/order-export.js';
+import { readTeamFile } from '../data/team-file.js';
+import { saveRecord } from '../data/import-cache.js';
+import { saveSettings, downloadText } from '../data/pilot-settings.js';
+
+/** On a customer's own data, More keeps only tools that work on that data. The rest run on the sample scenario. */
+const PILOT_TILES = ['accounts', 'route', 'load', 'guide', 'feedback', 'team', 'reports', 'approvals', 'admin', 'audit'];
 
 const LEADS = ['manager', 'admin', 'exec', 'kam'];
 const ADMINS = ['manager', 'admin'];
@@ -78,12 +85,47 @@ export function render(ctx) {
     const inner = `<span class="tile-ic">${icon(ic, 18)}</span><span>${esc(t(label))}</span>`;
     return href.startsWith('act:') ? `<button class="tile" data-act="${href.slice(4)}" data-tile="${key}">${inner}</button>` : `<a class="tile" href="${href}" data-tile="${key}">${inner}</a>`;
   };
+  const sent = submittedOrders(ctx);
+  const pilot = `<section class="card" id="pilot-phone"><h2>${esc(t('This phone'))}</h2>
+    ${data.imported ? `<p class="small">${esc(t('Using your team\'s data: {n} {accounts}, file as of {date}.', { n: data.imported.customers, date: ctx.fmt.dateShort(data.imported.asOf) }))}</p>` : `<p class="small">${esc(t('Using sample data. To use your team\'s data, pick the team file your admin sent.'))}</p>`}
+    <label class="file-pick"><span>${esc(t('Set up this phone: pick the team file'))}</span><input type="file" accept=".json,application/json" data-change="team-file" id="team-file"></label>
+    ${ctx.ui?.teamNote ? `<p class="small ${ctx.ui.teamOk ? 'good-text' : 'warn-text'}">${esc(ctx.ui.teamNote)}</p>` : ''}
+    ${sent.length ? `<p class="small">${esc(t('Submitted on this phone today: {n}.', { n: sent.length }))}</p><button class="btn secondary sm" data-act="orders-day-csv" id="orders-day-csv">${icon('note', 16)} ${esc(t('Download today\'s {orders}'))}</button>` : ''}
+  </section>`;
+  const list = groups(ctx).map(([title, sub, items]) => [title, sub, data.imported ? items.filter(([key]) => PILOT_TILES.includes(key)) : items]).filter(([, , items]) => items.length);
   return `
   <section class="card me-card"><span class="avatar lg">${esc(initials(user.name))}</span>
     <div><b>${esc(user.name)}</b><small class="muted">${esc(t(user.title))} · ${esc(data.city.name)} · ${esc(t('{n} {accounts}', { n: data.accounts.length }))}</small></div>
     <button class="link-btn" data-act="open-sync-modal">${esc(t('Profile'))}</button></section>
-  ${groups(ctx).map(([title, sub, items]) => `<section class="tile-group" data-group="${title.toLowerCase()}">
+  ${pilot}
+  ${list.map(([title, sub, items]) => `<section class="tile-group" data-group="${title.toLowerCase()}">
     <div class="section-head"><h2 class="eyebrow">${esc(t(title))}</h2><small class="muted">${esc(t(sub))}</small></div>
     <div class="tiles">${items.map(tile).join('')}</div>
   </section>`).join('')}`;
 }
+
+export const actions = {
+  'team-file': ({ ctx, el, app, api }) => {
+    const f = el.files && el.files[0];
+    if (!f) return false;
+    f.text().then((text) => {
+      const r = readTeamFile(text);
+      const ui = (ctx.ui ||= {});
+      if (!r.ok) { ui.teamNote = r.reason; ui.teamOk = false; api.render(); return; }
+      if (r.record.industryId !== app.config.industryId || r.record.countryId !== app.config.countryId) {
+        ui.teamNote = ctx.t('This team file is for another industry or country. Switch in Setup, then pick it again.'); ui.teamOk = false; api.render(); return;
+      }
+      const saved = saveRecord(r.record);
+      saveSettings(r.settings);
+      app.cache?.clear();
+      ctx.m.logAudit(ctx.data.rep?.name || 'Rep', ctx.t('Set up this phone from the team file'));
+      api.navigate('#/today');
+      if (!saved.ok) ctx.m.logAudit(ctx.data.rep?.name || 'Rep', saved.reason);
+    });
+    return false;
+  },
+  'orders-day-csv': ({ ctx }) => {
+    downloadText(`orders-${ctx.data.rep.name.replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}.csv`, ordersCsv(ctx));
+    return false;
+  },
+};
