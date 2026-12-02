@@ -98,7 +98,7 @@ export function render(ctx) {
   const N = 21;
   const uncovered = data.accounts.filter((a) => a.tier === 'A' && m.lastVisitDays(a.id) > N).sort((a, b) => b.potential - a.potential);
   const coverage = uncovered.length ? uncovered.slice(0, 5).map((a) => `<li class="row" style="flex-direction:column;align-items:stretch"><div style="display:flex;align-items:center"><span class="row-main"><b>${esc(a.name)}</b>
-      <small>${esc(t(a.type))} · ${esc(a.area)} · last ${esc(t('{visit}'))} ${m.lastVisitDays(a.id)} days ago</small></span>
+      <small>${a.fromImport && !a.segmentFromFile ? '' : `${esc(t(a.type))} · `}${esc(a.area)} · ${a.fromImport && a.lastSeen === 'order' ? `${esc(t('last {order}'))} ${m.lastVisitDays(a.id)} days ago` : `last ${esc(t('{visit}'))} ${m.lastVisitDays(a.id)} days ago`}</small></span>
       <span class="row-end"><b class="money small">${esc(fmt.moneyShort(a.whiteSpace))}</b><small>white space</small></span></div>
       <div style="margin-top:6px;display:flex;justify-content:flex-end">
         <button class="btn secondary sm" data-act="schedule-gap" data-id="${a.id}" style="min-height:var(--tap)">${icon('route', 14)} Schedule in next cycle</button>

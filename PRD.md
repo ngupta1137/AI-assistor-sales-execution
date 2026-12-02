@@ -207,10 +207,26 @@ Status: built and tested. Data never leaves the browser.
 |---|---|---|
 | D1 | Admin > Your data: download two CSV templates (customers, orders), pick two files, see a validation report (errors, warnings, columns found), then "Use this data" or "Back to sample data" | Built |
 | D2 | Forgiving import: comma, semicolon or tab files; quoted fields; ERP column names (CustomerNo, SoldTo, InvoiceDate, NetValue, Material and others, in `src/packs/import-schema.js`); US or day-first dates; currency and European number formats; row-level warnings instead of failures | Built |
-| D3 | Real-data territory: sales = last 12 months before the latest order; potential = 75th percentile of the same segment (or sales + 15%); tiers by rank; last contact from visits and orders; last three orders; order drafts from the customer's own products when names match the catalogue; action values capped at a quarter of the gap | Built (rules, not models) |
-| D4 | Honesty on real data: no invented contact hours; playbook ideas labelled "not facts from your data"; goal and month to date labelled sample | Built |
+| D3 | Real-data territory: sales = last 12 months before the latest order; potential = 75th percentile of the same segment (or sales + 15%); tiers by rank; last three orders; order drafts from the customer's own products when names match the catalog, at the price the customer last paid (average per order over the last three) | Built (rules, not models) |
+| D4 | Nothing invented on real data (provenance rule): no generated contact names or roles ("No contact name in your file"), no KPIs, no assumed customer type, opening hours and map positions flagged when estimated, "last order" never shown as "last visit", no deal stages, no hash-assigned governance states, no sample team or exceptions, no sample-only tools (Ask, what-if, pipeline, competitors) | Built |
 | D5 | Offline: network-first service worker with a per-build cache; the app, the import and the day's decisions survive a reload with no connection | Built (not encrypted; no server sync yet) |
-| D6 | Limits: one import per browser for one industry and country; browser storage (about 5 MB, enough for a territory); no encryption; no server sync; contacts, KPIs, team and targets stay sample until those files exist | Known |
+| D6 | Limits: browser storage (about 5 MB); no encryption; no server sync; no login; no ERP write-back | Known |
+
+### 9.0c Pilot readiness (council round 3, built)
+
+Status: built and tested (`tests/pilot-unit.mjs`, `tests/import-e2e.mjs`).
+
+| ID | Requirement | Status |
+|---|---|---|
+| P1 | Data actions: on real data every suggestion comes from the file. Gone quiet (no order for more than 2.5 times the usual gap and 45+ days), due to order (past the median gap), buying less (last 90 days at least 25% below the 90 before, 4+ orders), product similar customers buy (40%+ of the segment buys it). Each shows what the file shows and how its estimate is worked out. A quiet customer is not also counted as a drop | Built |
+| P2 | One sold figure: Today, My numbers and the manager team list read the same number; tested for every industry and country | Built |
+| P3 | Order screen: lines, rules and total only. Removed fixed rebate, freight, cutoff, load, ERP gateway, scanner, RMA and partner-slot blocks. Submit is off with no lines. A submitted order says it is not in the ERP and offers an email to the branch inbox or a CSV file | Built |
+| P4 | Goal and month to date on real data: the admin's goal; else the same month last year in the file plus the admin's growth %; else the average month. Month to date is the file's orders dated this month. Every goal card says which. Pace reads "Too early to call" until three work days are done | Built |
+| P5 | Money map (leads and admins, first screen after an import): the four flag groups with amounts, how each is worked out, who buys each product, CSV export | Built |
+| P6 | Suggested against ordered: freeze today's flags with a date, a holdout share (fixed by a hash of the customer id, never shown to reps), a success bar in points and a window. When a newer orders file is loaded, each flag is checked and the lift (shown minus held back) is reported against the bar | Built |
+| P7 | Pilot cleanup: Works Council card only for DE and FR; approvals open on the queue; season readiness moved to the bottom; finish-visit sentiment and e-signature blocks removed; building uses "display" not "aisle" | Built |
+| P8 | Data on every phone without a server: the admin downloads a team file (customers, orders, settings); a rep picks it in More > This phone. Orders leave the phone by email or CSV, per order or for the day | Built (no server; see P9) |
+| P9 | Shared server with login, rep sync and ERP write-back | Not built. Needs a hosting account and access decisions from the founder, and discovery on how reps take orders today |
 
 ### 9.1 Rep experience
 

@@ -508,7 +508,9 @@ function shell(ctx, name, result) {
   // Leads and admins get the Money map in its place.
   const imp0 = !!ctx.data.imported;
   const leadView = ['manager', 'admin', 'exec'].includes(ctx.persona);
-  const swap = (ids) => ids.flatMap((id) => (id !== 'ask' || !imp0 ? [id] : leadView ? ['money'] : []));
+  // Screens that still run only on the sample scenario (pipeline, deal stages, competitor share) leave the menu too.
+  const PILOT_NAV = ['today', 'route', 'numbers', 'more', 'accounts', 'team', 'approvals', 'reports', 'admin', 'money'];
+  const swap = (ids) => ids.flatMap((id) => (!imp0 ? [id] : id === 'ask' ? (leadView ? ['money'] : []) : PILOT_NAV.includes(id) ? [id] : []));
   const phoneItems = swap(NAV[ctx.persona]);
   const sideGroups = SIDE[ctx.persona].map(([title, ids]) => [title, swap(ids)]).filter(([, ids]) => ids.length);
   const sideItems = sideGroups.flatMap((g) => g[1]);

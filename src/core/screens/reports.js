@@ -34,7 +34,7 @@ export function render(ctx) {
   </section>
   <h2>${esc(t('Ready-made reports'))}</h2>
   <div class="report-grid">${READY.map(([title, text, when, href, ic]) => `<a class="card report-card" href="${href}"><span class="tile-ic">${icon(ic, 18)}</span><b>${esc(t(title))}</b><p class="small">${esc(t(text))}</p><small class="muted">${esc(t(when))}</small></a>`).join('')}</div>
-  <p class="foot-note">${esc(t('Sample data. Answers come from the same data the {reps} see.'))}</p>`;
+  <p class="foot-note">${esc(ctx.data.imported ? t('From your file. Answers come from the same data the {reps} see. Ready-made reports on deal stages and competitors need data your file does not have.') : t('Sample data. Answers come from the same data the {reps} see.'))}</p>`;
 }
 
 export const actions = {
