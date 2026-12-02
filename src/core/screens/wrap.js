@@ -49,7 +49,7 @@ export function render(ctx, [accountId]) {
     <h3 class="sub">${esc(t('{Order}'))}</h3>
     ${lines.length ? `<ul class="task-lines">${lines.map((l) => `<li><span>${esc(t(l.offering.name))} · ${l.qty} ${esc(t(l.offering.unit || ''))}</span><b class="money tnum">${l.unitPrice == null ? esc(t('Priced by a person')) : esc(fmt.money(l.total))}</b></li>`).join('')}
       <li class="total"><span>${esc(t('{Order} total'))}</span><b class="money tnum accent-text">${esc(fmt.money(total))}</b></li></ul>` : `<p class="small muted">${esc(t('No {order} lines yet.'))}</p>`}
-    <a class="small" href="#/order/${a.id}">${esc(t('Change the {order}'))}</a>
+    <a class="small link-row" href="#/order/${a.id}">${esc(t('Change the {order}'))}</a>
     ${W.physical ? `<p class="small muted">${esc(t('Goes on the next {runner}.', { runner: lowerFirst(t(W.runner)) }))}</p>` : ''}
   </section>
 
@@ -62,7 +62,7 @@ export function render(ctx, [accountId]) {
     ${os.submitted || !lines.length
       ? `<button class="btn primary block lg" data-act="wrap-finish" data-id="${a.id}" id="wrap-finish">${m.visitDone(a.id) ? esc(t('Done')) : esc(t('Close the {visit}'))}</button>`
       : `<button class="btn primary block lg" data-act="wrap-send" data-id="${a.id}" id="wrap-send"${blocking.length ? ' disabled' : ''}>${esc(t('Send {order}'))}</button>`}
-    ${next ? `<a class="small muted center" href="#/stop/${next.accountId}">${esc(t('Next: {name} · {n} min away', { name: next.account.name, n: next.travelMin }))}</a>` : ''}
+    ${next ? `<a class="small muted center link-row" href="#/stop/${next.accountId}">${esc(t('Next: {name} · {n} min away', { name: next.account.name, n: next.travelMin }))}</a>` : ''}
   </div>`;
 }
 

@@ -9,8 +9,8 @@ export function priceTable(ctx, pc) {
   const { t, fmt } = ctx;
   if (!pc) return '';
   const keeps = pc.rows[0].keeps != null;
-  return `<table class="data-table"><thead><tr><th>${esc(t('Brand'))}</th><th>${esc(t('Price per {u}', { u: t(pc.unit) }))}</th>${keeps ? `<th>${esc(t('{Account} keeps'))}</th>` : ''}<th>${esc(t('Moves a week'))}</th></tr></thead>
-    <tbody>${pc.rows.map((r) => `<tr${r.ours ? ' class="ours"' : ''}><td>${esc(r.label)}${r.ours ? ` <small class="muted">${esc(t('(ours)'))}</small>` : ''}</td><td class="tnum">${esc(fmt.price(r.price))}</td>${keeps ? `<td class="tnum">${esc(fmt.price(r.keeps))}</td>` : ''}<td class="tnum">${r.moves.toFixed(1)}</td></tr>`).join('')}</tbody></table>`;
+  return `<div class="table-scroll"><table class="data-table"><thead><tr><th>${esc(t('Brand'))}</th><th>${esc(t('Price per {u}', { u: t(pc.unit) }))}</th>${keeps ? `<th>${esc(t('{Account} keeps'))}</th>` : ''}<th>${esc(t('Moves a week'))}</th></tr></thead>
+    <tbody>${pc.rows.map((r) => `<tr${r.ours ? ' class="ours"' : ''}><td>${esc(r.label)}${r.ours ? ` <small class="muted">${esc(t('(ours)'))}</small>` : ''}</td><td class="tnum">${esc(fmt.price(r.price))}</td>${keeps ? `<td class="tnum">${esc(fmt.price(r.keeps))}</td>` : ''}<td class="tnum">${r.moves.toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 export function rightToWinCard(ctx, accountId, ask) {
@@ -47,8 +47,8 @@ export function render(ctx) {
     <section class="card" id="moves"><h2>${esc(t('Competitor moves this week'))}</h2>${moves.map((x) => `<div class="move"><b>${esc(x.title)}</b><p class="small muted">${esc(x.text)}</p></div>`).join('')}</section>
   </div>
   <section class="card" id="where-win"><h2>${esc(R.space ? t('Where to win more {space}', { space: R.spaceWord }) : t('Where to win more spend'))}</h2>
-    <table class="data-table"><thead><tr><th>${esc(t('{Account}'))}</th><th>${esc(t('Our share'))}</th><th>${esc(t('Up against'))}</th><th>${esc(t('Extra a month'))}</th></tr></thead>
-    <tbody>${win.map((w) => `<tr><td><a href="${R.space ? `#/spot/${w.account.id}` : `#/stop/${w.account.id}`}">${esc(w.account.name)}</a></td><td class="tnum">${w.share}%</td><td>${esc(w.swap)}</td><td class="tnum money good-text">+${esc(fmt.moneyShort(w.extra))}</td></tr>`).join('')}</tbody></table>
+    <div class="table-scroll"><table class="data-table"><thead><tr><th>${esc(t('{Account}'))}</th><th>${esc(t('Our share'))}</th><th>${esc(t('Up against'))}</th><th>${esc(t('Extra a month'))}</th></tr></thead>
+    <tbody>${win.map((w) => `<tr><td><a href="${R.space ? `#/spot/${w.account.id}` : `#/stop/${w.account.id}`}">${esc(w.account.name)}</a></td><td class="tnum">${w.share}%</td><td>${esc(w.swap)}</td><td class="tnum money good-text">+${esc(fmt.moneyShort(w.extra))}</td></tr>`).join('')}</tbody></table></div>
   </section>
   <p class="foot-note">${esc(t('Sample numbers. {a}, {b} and {c} are made-up names.', { a: R.rivals[0], b: R.rivals[1], c: R.ownLabel }))}</p>`;
 }

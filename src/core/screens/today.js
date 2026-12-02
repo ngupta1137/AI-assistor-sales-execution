@@ -102,7 +102,7 @@ export function render(ctx) {
   const rows = stops.map((s, i) => {
     const isDone = done(s.accountId);
     const isNext = s === nextStop && !isDone;
-    return `<li><a class="row acc-row stop-row${isDone ? ' done' : ''}${isNext ? ' next' : ''}" href="#/stop/${s.accountId}" data-account="${s.accountId}">
+    return `<li><a class="row acc-row stop-row${isDone ? ' done' : ''}${isNext ? ' next' : ''}" href="#/stop/${s.accountId}" data-account="${s.accountId}" data-done="${isDone ? 'true' : 'false'}">
       <span class="stop-time tnum">${esc(fmt.time(s.start))}</span>
       <span class="row-main"><b>${esc(s.account.name)}</b><small>${esc(stopLine(ctx, s))}</small></span>
       <span class="row-end">${isDone ? pill(t('Done'), 'good') : `<b class="money tnum">${esc(fmt.moneyShort(s.value))}</b>`}</span>

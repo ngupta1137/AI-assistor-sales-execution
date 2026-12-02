@@ -216,7 +216,7 @@ async function repFlow(browser, ind, c) {
     ok(!!(await page.$('#next-brief')), `${label}: next best account missing`);
     await checkText(page, ind, `${label} complete`);
     await go(page, '#/today');
-    ok((await page.innerText(`[data-account="${first}"]`)).includes('Done'), `${label}: Today should mark the visit done`);
+    ok((await page.getAttribute(`[data-account="${first}"]`, 'data-done')) === 'true', `${label}: Today should mark the visit done`);
 
     // P1 Route plan: closing an account re-plans the rest.
     await go(page, '#/route');
@@ -246,6 +246,8 @@ async function repFlow(browser, ind, c) {
     ok(!!(await page.$('[data-region="presenter"]')), `${label}: Shift+D did not open the presenter menu`);
     ok((await page.innerText('[data-region="presenter"]')).includes('Presenter menu'), `${label}: presenter menu must render`);
     await page.selectOption('#p-persona', 'manager');
+    await page.waitForSelector('[data-screen="team"]');
+    await go(page, '#/manager');
     await page.waitForSelector('[data-screen="manager"]');
     const mgr = await checkText(page, ind, `${label} manager`);
     const live = await page.$$eval('.exception.live', (e) => e.map((x) => ({ kind: x.dataset.kind, text: x.innerText })));

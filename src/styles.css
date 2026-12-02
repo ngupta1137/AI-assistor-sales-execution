@@ -1393,7 +1393,7 @@ h3.sub { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; colo
 .route-top .money { color: var(--accent-ink); }
 .route-main p { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-2); }
 .route-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.route-actions .tool-chip { min-height: 36px; padding: 0 12px; font-size: 12px; }
+.route-actions .tool-chip { min-height: var(--tap); padding: 0 12px; font-size: 12px; }
 .load-link { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 10px 14px; }
 .sticky-actions { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 0 4px; background: linear-gradient(to top, var(--bg) 75%, transparent); z-index: 5; }
 .sticky-actions.one { grid-template-columns: 1fr; }
@@ -1467,8 +1467,7 @@ h3.sub { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; colo
 .pack-bar { display: flex; align-items: center; gap: 12px; }
 .pack-bar .goal-bar { flex: 1; }
 .check-list { list-style: none; margin: 4px 0 0; padding: 0; }
-.check-list label { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; min-height: var(--tap); cursor: pointer; }
-.check-list input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; margin-top: 1px; }
+.check-list label:not(.tap-check) { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; min-height: var(--tap); cursor: pointer; }
 .check-list span { display: flex; flex-direction: column; font-size: 14px; line-height: 20px; }
 .check-list small { color: var(--muted); }
 
@@ -1634,3 +1633,18 @@ h3.sub { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; colo
 /* Pace mark on the goal bar: where a rep should be by today, from working days gone. */
 .goal-bar { position: relative; }
 .goal-pace { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 1px; opacity: 0.7; }
+
+/* Tap targets: text links that act as navigation get a 44 px row. */
+.link-row { display: flex; align-items: center; min-height: var(--tap); }
+.link-row.center { justify-content: center; }
+.section-head > a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.data-table td > a { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); }
+.tap-check > span { display: flex; flex-direction: column; font-size: 14px; line-height: 20px; padding: 8px 0; }
+/* Team rows: the help button wraps instead of pushing the card wider than a 320 px phone. */
+.team-grid > * { min-width: 0; }
+.rep-row .row-end { flex: none; max-width: 40%; }
+.rep-row .row-end .btn { white-space: normal; text-align: center; line-height: 16px; }
+/* Narrow phones: tables scroll inside their card, long words break, money tiles shrink. */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.data-table td, .data-table th { overflow-wrap: anywhere; }
+@media (max-width: 360px) { .stat-tiles b { font-size: 17px; } }

@@ -15,7 +15,7 @@ export function render(ctx) {
   <section class="card pack-bar"><div class="goal-bar"><span class="goal-fill" style="width:${pct}%"></span></div><b class="tnum" id="packed-count">${esc(t('{p} of {n} ready', { p: L.packed, n: L.total }))}</b></section>
   ${L.groups.map((g) => `<section class="card pack-group">
     <div class="section-head"><h2>${esc(g.name)}</h2>${g.time != null ? `<small class="muted tnum">${esc(fmt.time(g.time))}</small>` : `<small class="muted">${esc(t('All day'))}</small>`}</div>
-    <ul class="check-list">${g.items.map((it) => `<li><label><input type="checkbox" data-change="toggle-pack" data-id="${esc(it.id)}"${it.packed ? ' checked' : ''}><span><b>${esc(it.text)}</b>${it.why ? `<small>${esc(it.why)}</small>` : ''}</span></label></li>`).join('')}</ul>
+    <ul class="check-list">${g.items.map((it) => `<li><label class="tap-check"><input type="checkbox" data-change="toggle-pack" data-id="${esc(it.id)}"${it.packed ? ' checked' : ''}><span><b>${esc(it.text)}</b>${it.why ? `<small>${esc(it.why)}</small>` : ''}</span></label></li>`).join('')}</ul>
   </section>`).join('')}
   <button class="btn secondary block" data-act="log-safety-check" id="safety-check">${icon('shield', 16)} ${esc(ctx.ui?.safetyLogged ? t('Pre-trip check logged') : t('Log the pre-trip safety check'))}</button>
   <p class="foot-note">${esc(W.physical ? t('Missing something? Add it to the {order} so it comes on the next {runner}.', { runner: t(W.runner).toLowerCase() }) : t('Missing something? Ask your {manager} before the first stop.'))}</p>`;

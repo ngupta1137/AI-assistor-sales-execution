@@ -53,7 +53,7 @@ export function render(ctx) {
   <div class="adaptive-grid team-grid">
     <section class="card" id="reps"><h2>${esc(t('Your {reps}'))}</h2>
       <ul class="rep-list">${rows.map((r) => `<li class="rep-row" data-rep="${esc(r.name)}"><span class="avatar">${esc(initials(r.name))}</span>
-        <span class="row-main"><b>${esc(r.name)}${r.self ? ` <small class="muted">${esc(t('(signed-in {rep})'))}</small>` : ''}</b><small class="tnum">${esc(t('{a} of {b}', { a: fmt.moneyShort(r.achieved), b: fmt.moneyShort(r.target) }))} · ${esc(t('{d} of {p} {visits} today', { d: r.done, p: r.planned }))}</small>
+        <span class="row-main"><b>${esc(r.name)}${r.self ? ` <small class="muted">${esc(t('(signed-in {rep})'))}</small>` : ''}</b><small>${esc(t('{a} of {b}', { a: fmt.moneyShort(r.achieved), b: fmt.moneyShort(r.target) }))} · ${esc(t('{d} of {p} {visits} today', { d: r.done, p: r.planned }))}</small>
           <span class="mini-bar ${paceOf(r.pct, G.expected) === 'behind' ? 'bad' : ''}"><span style="width:${Math.min(100, r.pct)}%"></span></span>
           <small>${r.help ? esc(t('Needs help with: {x}', { x: lowerFirst(t(r.help.text, { Contact: t('{contact}') })) })) : esc(t('Your own route'))}</small></span>
         <span class="row-end"><b class="tnum">${r.pct}%</b>${r.help ? `<button class="btn secondary sm" data-act="team-act" data-rep="${esc(r.first)}" data-k="${r.help.k}">${esc(t(r.help.btn))}</button>` : ''}</span></li>`).join('')}</ul></section>
