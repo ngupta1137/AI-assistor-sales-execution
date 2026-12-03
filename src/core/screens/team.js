@@ -45,7 +45,7 @@ export function render(ctx) {
   return `
   <section class="page-head"><span class="eyebrow">${esc(data.manager.name)} · ${esc(t('{Manager}'))} · ${esc(data.city.name)}</span><h1>${esc(t('My team · {month}', { month: G.monthName }))}</h1></section>
   ${toast ? `<div class="notice good">${icon('check', 16)}<span>${esc(toast)}</span></div>` : ''}
-  <div class="stat-tiles">
+  <div class="stat-tiles two">
     <div><small>${esc(t('Team sold'))}</small><b class="tnum money">${esc(fmt.moneyShort(sold))}</b><small>${esc(t('{pct}% of {t} goal', { pct: Math.round((sold / target) * 100), t: fmt.moneyShort(target) }))}</small></div>
     ${G.workDone < 3 ? `<div><small>${esc(t('{Reps} on pace'))}</small><b class="tnum">${esc(t('Too early to call'))}</b><small>${esc(t('{n} of {total} work days gone', { n: G.workDone, total: G.workTotal }))}</small></div>`
     : `<div><small>${esc(t('{Reps} on pace'))}</small><b class="tnum">${esc(t('{a} of {b}', { a: onPace.length, b: rows.length }))}</b><small>${behind[0] ? esc(t('{name} is behind', { name: behind[0].first })) : esc(t('Everyone on pace'))}</small></div>`}

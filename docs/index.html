@@ -119,6 +119,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); 
 body { font-size: var(--text-md); line-height: 24px; color: var(--ink); }
 h1, h2, h3, h4, h5, h6 { color: var(--ink) !important; }
 h1:hover, h2:hover, h3:hover, h4:hover, h5:hover, h6:hover { color: var(--ink) !important; }
+/* Headings on the dark cards stay light: the rule above would paint them ink on near-black. */
+.next-card h2, .dark-card h2, .next-card h2:hover, .dark-card h2:hover { color: #fff !important; }
 h1 { font-size: 18px; line-height: 22px; font-weight: 700; margin: 0 0 var(--s1); letter-spacing: -.015em; overflow-wrap: anywhere; }
 h2 { font-size: 15px; line-height: 20px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
 h3 { font-size: 13px; line-height: 18px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
@@ -1374,6 +1376,7 @@ h3.sub { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; colo
 .next-card .eyebrow, .dark-card .eyebrow { color: #7FD8C4; }
 .next-card h2, .dark-card h2 { color: #fff; font-size: 20px; line-height: 26px; }
 .next-card p, .dark-card p { margin: 0; color: #CFE3DD; font-size: 14px; line-height: 21px; }
+.next-card a:not(.btn), .dark-card a:not(.btn) { color: #9FE3D3; }
 .next-card .btn.secondary, .dark-card .btn.secondary { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.25); }
 .next-card .btn.primary { background: #fff; color: #12312C; border-color: #fff; }
 .next-card .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1390,7 +1393,7 @@ h3.sub { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; colo
 .pin.done circle { fill: var(--muted); }
 .route-map figcaption { margin-top: 4px; }
 .stat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.stat-tiles.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stat-tiles.four, .stat-tiles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 760px) { .stage[data-viewport="desktop"] .stat-tiles.four, .stage[data-viewport="tablet"] .stat-tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .stat-tiles > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .stat-tiles > div.visually-hidden { padding: 0; border: 0; }
@@ -6523,7 +6526,7 @@ C001,SO-1001,2026-11-12,Sample product,10,1250.00
   <p class="foot-note">${i(t("Sample route and notes for this demo."))}</p>`}var ln={};ce(ln,{actions:()=>Yh,render:()=>Kh,teamRows:()=>wi});function wi(e){let{data:t,m:a}=e,s=ut(e),n=we(e.industry),r=a.selfStats();return(t.reps||[]).map(o=>{let l=Se(`team|${t.seedKey}|${o.name}`),c=o.self?s.target:Math.round(s.target*l.float(.9,1.1)/100)*100,d=o.self?s.pct:Math.max(1,Math.min(99,Math.round(s.expected*l.float(.7,1.12)))),u=o.self?null:l.pick([{k:"stall",text:n.notYet[l.int(0,n.notYet.length-1)],btn:"Send tip"},{k:"gaps",text:`${l.int(2,4)} open gaps at big {accounts}`,btn:"View {accounts}"},{k:"drive",text:"Long drives between stops",btn:"Fix route"},{k:"due",text:`${l.int(2,5)} {accounts} due to {order} again`,btn:"View {accounts}"}]);return{...o,target:c,pct:d,achieved:o.self?s.achieved:Math.round(c*d/100),done:o.self?r.done:o.done,help:u}}).sort((o,l)=>l.pct-o.pct)}function Kh(e){let{t,fmt:a,data:s,m:n}=e,r=ut(e),o=wi(e),l=o.reduce(($,C)=>$+C.achieved,0),c=o.reduce(($,C)=>$+C.target,0),d=o.filter($=>Aa($.pct,r.expected)!=="behind"),u=o.filter($=>Aa($.pct,r.expected)==="behind").sort(($,C)=>$.pct-C.pct),m=Oe(e),h=m[0]?.offering,v=h?new Set(m.filter($=>$.offering.id===h.id&&$.stage>=4).map($=>$.accountId)).size:0,g=o.reduce(($,C)=>$+C.done,0),p=o.reduce(($,C)=>$+C.planned,0),y=n.exceptions().filter($=>!$.acknowledged).slice(0,3),b=ht(e).map($=>({...$,n:$.n*o.length})).slice(0,4),x=Math.max(1,...b.map($=>$.n)),M=e.ui?.teamToast;return`
   <section class="page-head"><span class="eyebrow">${i(s.manager.name)} · ${i(t("{Manager}"))} · ${i(s.city.name)}</span><h1>${i(t("My team · {month}",{month:r.monthName}))}</h1></section>
   ${M?`<div class="notice good">${f("check",16)}<span>${i(M)}</span></div>`:""}
-  <div class="stat-tiles">
+  <div class="stat-tiles two">
     <div><small>${i(t("Team sold"))}</small><b class="tnum money">${i(a.moneyShort(l))}</b><small>${i(t("{pct}% of {t} goal",{pct:Math.round(l/c*100),t:a.moneyShort(c)}))}</small></div>
     ${r.workDone<3?`<div><small>${i(t("{Reps} on pace"))}</small><b class="tnum">${i(t("Too early to call"))}</b><small>${i(t("{n} of {total} work days gone",{n:r.workDone,total:r.workTotal}))}</small></div>`:`<div><small>${i(t("{Reps} on pace"))}</small><b class="tnum">${i(t("{a} of {b}",{a:d.length,b:o.length}))}</b><small>${u[0]?i(t("{name} is behind",{name:u[0].first})):i(t("Everyone on pace"))}</small></div>`}
   </div>
