@@ -92,7 +92,7 @@ Load a customer's own export instead of sample data: open the app as `persona=ad
 - **Industries:** `cpg`, `pharma`, `meddevices`, `beverages`, `building` (also `paints`), `agri`, `telecom`, `electronics`, `autoparts`, `finserv` (also `fs`), `foodservice`, `industrial`, `apparel`, `energy`, `insurance`, `animalhealth`, `hygiene`, `logistics`, `lastmile` (also `parcel`, `delivery`), `education`, `packaging`.
 - **Countries:** `US`, `UK` (also `GB`), `DE`, `FR`, `AU`, `NZ`, `IN`, `BR`, `ID`, `MX`, `AE` (also `UAE`). Case does not matter. ANZ is two packs, `AU` and `NZ`, because the two have different currencies, holidays and cities.
 - **Personas:** `rep`, `manager`, `admin`.
-- **Hash routes (rep front door):** `#/today`, `#/stop/<id>`, `#/visit/<id>`, `#/wrap/<id>`, `#/load`, `#/numbers`, `#/more`, `#/accounts`, `#/pipeline`, `#/products`, `#/competitors`, `#/spot/<id>`, `#/team`, `#/reports`, `#/cover`, `#/admin`, `#/why`, `#/money`.
+- **Hash routes (rep front door):** `#/today`, `#/stop/<id>`, `#/visit/<id>`, `#/wrap/<id>`, `#/load`, `#/numbers`, `#/more`, `#/accounts`, `#/pipeline`, `#/products`, `#/competitors`, `#/spot/<id>`, `#/team`, `#/reports`, `#/cover`, `#/admin`, `#/why`, `#/money`, `#/overview` (product overview for first-time users).
 - **Hash routes (detail and governance):** `#/today`, `#/brief/<id>`, `#/account/<id>`, `#/action/<actionId>`, `#/order/<id>`, `#/complete/<id>`, `#/route`, `#/ask`, `#/manager`, `#/agents`, `#/config`, `#/problems`, `#/setup`.
 - An unknown industry or country opens the setup screen with a short note. It does not show an error.
 - Any accent colour is darkened until white text on it reaches 4.5:1 contrast.

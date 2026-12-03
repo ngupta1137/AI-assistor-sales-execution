@@ -1684,3 +1684,47 @@ h3.sub { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; colo
 .item.compact .item-row .row-main b { display: block; font-size: 14px; line-height: 19px; }
 .item.compact .item-row .row-main small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .item.compact .compact-note { padding: 0 14px 10px 48px; display: flex; flex-direction: column; gap: 2px; }
+
+/* Product overview (#/overview): a readable tour that replaces a slide deck. */
+.ov-hero { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s4) 0 var(--s3); }
+.ov-hero h1 { font-size: 34px; line-height: 40px; }
+.ov-lede { font-size: 19px; line-height: 27px; color: var(--ink); margin: 0; font-weight: 600; }
+.ov-nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; background: var(--bg); scrollbar-width: none; }
+.ov-nav::-webkit-scrollbar { display: none; }
+.ov-nav .chip { flex: none; min-height: var(--tap); padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ov-sec { scroll-margin-top: 64px; padding: var(--s4) 0; border-top: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: var(--s2); }
+.ov-sec h2 { font-size: 24px; line-height: 30px; margin: 0; }
+.ov-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.ov-card { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.ov-card > svg { color: var(--accent-ink); }
+.ov-card h3 { font-size: 16px; line-height: 22px; margin: 0; }
+.ov-card p { margin: 0; font-size: 14px; line-height: 21px; color: var(--ink-2); }
+.ov-card.on { border-color: var(--accent); }
+.ov-role { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink); }
+.ov-open { align-self: flex-start; min-height: var(--tap); padding: 0; display: inline-flex; align-items: center; gap: 4px; }
+.ov-list .ov-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+.ov-list .ov-row .row-main { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.ov-list .ov-row .row-main span { font-size: 14px; line-height: 20px; }
+.ov-steps, .ov-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ov-steps li { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px 14px; }
+.ov-steps li svg { color: var(--accent-ink); vertical-align: -3px; }
+.ov-steps p, .ov-timeline p { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.ov-n { flex: none; width: 28px; height: 28px; border-radius: 999px; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+.ov-timeline li { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding-left: 0; }
+.ov-timeline .ov-when { font-size: 13px; font-weight: 700; color: var(--accent-ink); padding-top: 2px; }
+.ov-timeline li > div { border-left: 2px solid var(--line); padding-left: 12px; padding-bottom: 4px; }
+.ov-proof { margin: 0; font-size: 14px; line-height: 21px; }
+.ov-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ov-checks li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 21px; }
+.ov-checks li svg { color: var(--good); flex: none; margin-top: 2px; }
+.ov-band { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--accent-soft); color: var(--ink); font-size: 13px; }
+.ov-band svg { color: var(--accent-ink); flex: none; }
+.ov-band span { flex: 1; }
+.ov-band .link-btn { font-weight: 700; min-height: var(--tap); display: inline-flex; align-items: center; }
+@media (min-width: 760px) {
+  .stage[data-viewport="desktop"] .ov-grid, .stage[data-viewport="tablet"] .ov-grid { grid-template-columns: repeat(2, 1fr); }
+  .stage[data-viewport="desktop"] .ov-grid.three { grid-template-columns: repeat(3, 1fr); }
+  .stage[data-viewport="desktop"] .ov-hero h1 { font-size: 48px; line-height: 54px; }
+  .stage[data-viewport="desktop"] .ov-lede { font-size: 22px; line-height: 31px; }
+}
+.ov-card > .pill { align-self: flex-start; }

@@ -245,6 +245,12 @@ Rule for every persona: one screen, one job. The next action is visible on a 390
 
 Measured on building US and pharma IN: 48% fewer words on these screens (4,638 to 2,402), and the Start the visit and Approve actions sit on the first screen.
 
+### 9.0e Product overview (built)
+
+`#/overview`, for anyone opening the product for the first time, and to present it without slides. Reached from More (Learn), the side menu, and a one-line "New here?" band on each role's home screen until it is opened or dismissed.
+
+Sections: Why (four problems) · What it does (the five daily decisions, each with "See it") · How it works (data in, rules prepare, a person decides, leads coach, results checked) · Who uses it (one card per role in this pack, each opens that role's view) · A day in the life (morning to evening, using this territory's own figures, labelled sample data or "from your file") · Value (by role, and how it is proven: no result claimed before a pilot) · Guardrails · Built today and next · Try it. Every noun comes from the pack's vocabulary; tested in every industry, country and role for raw tokens.
+
 ### 9.1 Rep experience
 
 | ID | Requirement | Priority |
