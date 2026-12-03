@@ -85,18 +85,23 @@ export function render(ctx) {
   const goalPct = Math.min(100, G.pct);
   const addPct = Math.max(0, Math.min(100 - goalPct, G.pctIfAll - G.pct));
 
+  // First screen: the goal in one line, the one heads-up that changes the day, then the stops.
+  // Pace maths, data sources and the other heads-ups are one tap away.
   const goalCard = `<section class="goal-card" id="goal">
     <div class="goal-top"><span class="eyebrow">${esc(t('{month} goal', { month: G.monthName }))}</span>${pill(t(G.pace), G.paceTone)}</div>
     <div class="stat-row goal-row"><b class="goal-big tnum">${esc(fmt.moneyShort(G.achieved))}</b><span class="goal-of tnum">${esc(t('of {target}', { target: fmt.moneyShort(G.target) }))}</span></div>
     <div class="goal-bar" role="img" aria-label="${esc(t('{pct}% of goal, today could add {add} points', { pct: G.pct, add: addPct }))}"><span class="goal-fill" style="width:${goalPct}%"></span><span class="goal-today" style="width:${addPct}%"></span>${G.workDone ? `<span class="goal-pace" style="left:${Math.min(100, G.expected)}%"></span>` : ''}</div>
-    <p class="goal-line">${G.todayAdds ? t('A full day today takes you to <b>{pct}%</b>. That is <b class="money">{value}</b> across {n} {accounts}.', { pct: G.pctIfAll, value: fmt.moneyShort(G.todayAdds), n: G.stops }) : esc(t('Every {visit} today is done.'))}</p>
-    <p class="small muted">${esc(G.workDone ? t('Pace mark: {exp}% by today, {done} of {total} work days gone.', { exp: G.expected, done: G.workDone, total: G.workTotal }) : t('First work day of {month}, so pace starts tomorrow.', { month: G.monthName }))} ${esc(goalSource(ctx))} ${esc(t('Today is an estimate until {orders} are booked.'))}</p>
+    <p class="goal-line">${G.todayAdds ? t('Today can add <b class="money">{value}</b>, taking you to <b>{pct}%</b>.', { pct: G.pctIfAll, value: fmt.moneyShort(G.todayAdds) }) : esc(t('Every {visit} today is done.'))}</p>
+    <details class="peek" id="goal-how"><summary>${esc(t('How this is counted'))}</summary>
+      <p class="small muted">${G.todayAdds ? `${esc(t('{n} {accounts} on today\'s route.', { n: G.stops }))} ` : ''}${esc(G.workDone ? t('Pace mark: {exp}% by today, {done} of {total} work days gone.', { exp: G.expected, done: G.workDone, total: G.workTotal }) : t('First work day of {month}, so pace starts tomorrow.', { month: G.monthName }))} ${esc(goalSource(ctx))} ${esc(t('Today is an estimate until {orders} are booked.'))}</p>
+    </details>
   </section>`;
 
+  const headItem = (h) => `<${h.href ? `a href="${h.href}"` : 'div'} class="head-item${h.tone ? ` ${h.tone}` : ''}">${icon(h.icon, 18)}<span>${esc(h.text)}</span>${h.href ? icon('chevron', 16) : ''}</${h.href ? 'a' : 'div'}>`;
   const headsHtml = heads.length ? `<section class="heads" id="heads-up">
-    <h2>${esc(t('Heads up'))}</h2>
     ${fieldNotices(ctx)}
-    ${heads.map((h) => `<${h.href ? `a href="${h.href}"` : 'div'} class="head-item${h.tone ? ` ${h.tone}` : ''}">${icon(h.icon, 18)}<span>${esc(h.text)}</span>${h.href ? icon('chevron', 16) : ''}</${h.href ? 'a' : 'div'}>`).join('')}
+    ${headItem(heads[0])}
+    ${heads.length > 1 ? `<details class="peek" id="heads-more"><summary>${esc(t(heads.length === 2 ? '1 more heads-up' : '{n} more heads-ups', { n: heads.length - 1 }))}</summary>${heads.slice(1).map(headItem).join('')}</details>` : ''}
   </section>` : fieldNotices(ctx);
 
   const rows = stops.map((s, i) => {
@@ -112,8 +117,8 @@ export function render(ctx) {
   const stopsHtml = `<section class="visits" id="stops">
     <div class="section-head"><h2>${esc(t("Today's {n} stops", { n: stops.length }))}</h2><a class="link-btn" href="#/route" id="open-route">${esc(t('See route'))}</a></div>
     <ol class="group list">${rows}</ol>
-    <p class="small muted">${esc(t('{d} driving · last stop ends {time} · {done} of {n} done', { d: fmt.distance(totalKm), time: stops.length ? fmt.time(stops.at(-1).end) : '', done: visited.length, n: data.planned.length }))}</p>
-    <button class="tool-chip" data-act="open-adhoc" id="open-adhoc">${icon('pin', 14)} ${esc(t('Add a stop'))}</button>
+    <div class="stops-foot"><p class="small muted">${esc(t('{d} driving · ends {time} · {done} of {n} done', { d: fmt.distance(totalKm), time: stops.length ? fmt.time(stops.at(-1).end) : '', done: visited.length, n: data.planned.length }))}</p>
+    <button class="tool-chip" data-act="open-adhoc" id="open-adhoc">${icon('pin', 14)} ${esc(t('Add a stop'))}</button></div>
   </section>`;
 
   const nextCard = nextStop ? `<section class="next-card" id="next-up">

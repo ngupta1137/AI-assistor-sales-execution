@@ -78,19 +78,29 @@ export function render(ctx) {
     <div class="goal-top"><span class="eyebrow">${esc(t('Sold so far'))}</span>${pill(t(G.pace), G.paceTone)}</div>
     <div class="stat-row goal-row"><b class="goal-big tnum">${esc(fmt.moneyShort(G.achieved))}</b><span class="goal-of tnum">${esc(t('{pct}% of your {target} goal', { pct: G.pct, target: fmt.moneyShort(G.target) }))}</span></div>
     <div class="goal-bar"><span class="goal-fill" style="width:${Math.min(100, G.pct)}%"></span>${G.workDone ? `<span class="goal-pace" style="left:${Math.min(100, G.expected)}%"></span>` : ''}</div>
-    <p class="small muted">${esc(G.workDone ? t('{pace}: {pct}% sold against {exp}% expected, because {done} of {total} work days are gone.', { pace: t(G.pace), pct: G.pct, exp: G.expected, done: G.workDone, total: G.workTotal }) : t('First work day of {month}. Pace starts counting tomorrow.', { month: G.monthName }))} ${esc(goalSource(ctx))}</p>
-    <p class="goal-line">${esc(t('Still to go: {left}. About {perDay} a work day, {n} work days left.', { left: fmt.moneyShort(G.stillToGo), perDay: fmt.moneyShort(G.perDay), n: G.workLeft }))}</p>
+    <p class="goal-line">${esc(t('About {perDay} a work day closes the gap.', { perDay: fmt.moneyShort(G.perDay) }))}</p>
+    <details class="peek" id="numbers-how"><summary>${esc(t('How this is counted'))}</summary>
+      <p class="small muted">${esc(G.workDone ? t('{pace}: {pct}% sold against {exp}% expected, because {done} of {total} work days are gone.', { pace: t(G.pace), pct: G.pct, exp: G.expected, done: G.workDone, total: G.workTotal }) : t('First work day of {month}. Pace starts counting tomorrow.', { month: G.monthName }))} ${esc(t('Still to go: {left} over {n} work days.', { left: fmt.moneyShort(G.stillToGo), n: G.workLeft }))} ${esc(goalSource(ctx))}</p>
+    </details>
   </section>
 
   <section class="card" id="next-money">
     <h2>${esc(t('Where your next {left} can come from', { left: fmt.moneyShort(G.stillToGo) }))}</h2>
-    <p class="small muted">${esc(t('Your {accounts}, grouped by how close each sale is. Start at the top.'))}</p>
-    ${buckets.map((b) => `<div class="bucket" data-bucket="${b.id}">
+    ${(() => {
+      // The biggest two first, ready to act on; the rest one tap away.
+      const ranked = buckets.slice().sort((x, y) => y.value - x.value);
+      const row = (b) => `<div class="bucket" data-bucket="${b.id}">
       <div class="bucket-top"><span><b>${esc(t(b.label))}</b> · ${esc(t('{n} {accounts}', { n: b.n }))}</span><b class="money tnum">${esc(fmt.moneyShort(b.value))}</b></div>
       ${bar(b.value, maxB)}
-      <p class="small muted">${esc(t(b.why))}</p></div>`).join('')}
+      <p class="small muted">${esc(t(b.why))}</p></div>`;
+      return `${ranked.slice(0, 2).map(row).join('')}${ranked.length > 2 ? `<details class="peek" id="next-money-more"><summary>${esc(t('{n} more groups', { n: ranked.length - 2 }))}</summary>${ranked.slice(2).map(row).join('')}</details>` : ''}`;
+    })()}
   </section>
 
+  <section class="card" id="watch"><div class="section-head"><h2>${esc(t('{Accounts} to watch'))}</h2><a class="link-btn" href="#/accounts">${esc(t('All {n}', { n: data.accounts.length }))}</a></div>
+    <ul class="watch-list">${W.down.slice(0, 2).map((x) => watchRow(x, true)).join('')}</ul></section>
+
+  <details class="fold" id="numbers-more"${['tablet', 'desktop'].includes(ctx.app?.vp) ? ' open' : ''}><summary>${esc(t('Trends and history'))}</summary>
   <div class="adaptive-grid two-col">
     ${data.imported && !stalls.length ? '' : `<section class="card" id="stalls">
       <h2>${esc(t('Why deals stall'))}</h2>
@@ -108,8 +118,7 @@ export function render(ctx) {
       <p class="small muted">${esc(t('{month} is in progress, day {day}. Earlier months are sample history.', { month: G.monthName, day: G.day }))}</p>
     </section>`}
   </div>
-
-  <section class="card" id="watch"><div class="section-head"><h2>${esc(t('{Accounts} to watch'))}</h2><a class="link-btn" href="#/accounts">${esc(t('All {n}', { n: data.accounts.length }))}</a></div>
-    <ul class="watch-list">${W.down.map((x) => watchRow(x, true)).join('')}${W.up.map((x) => watchRow(x, false)).join('')}</ul></section>
+  ${W.up.length ? `<section class="card" id="watch-up"><h2>${esc(t('Growing'))}</h2><ul class="watch-list">${W.up.map((x) => watchRow(x, false)).join('')}</ul></section>` : ''}
+  </details>
   <p class="foot-note">${esc(data.imported ? t('From your file, as of {date}. Trends compare the last 90 days with the 90 before.', { date: fmt.dateShort(data.imported.asOf) }) : t('Sample numbers for this demo. Trends compare the last three {orders}.'))}</p>`;
 }

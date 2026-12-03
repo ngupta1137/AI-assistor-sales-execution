@@ -169,6 +169,9 @@ async function stateTest(browser) {
       ok(/You have not decided on it yet/.test(before), `${page._label}: should say not decided yet`);
       await page.click('#as-close');
       // An exact-wording rule locks approval until the rep confirms the approved wording. Do what a rep does.
+      // Only the item in focus shows its controls; a rep taps the row to open another one.
+      const row1 = await page.$(`#item-${items[1]} [data-act="focus-item"]`);
+      if (row1) await row1.click();
       const gate = await page.$(`#item-${items[1]} [data-change="read-exact-wording"]`);
       if (gate) await gate.click();
       await page.click(`#item-${items[1]} [data-act="decide"]`);
@@ -176,6 +179,8 @@ async function stateTest(browser) {
       await ask(page, 'Why is this action ranked first?');
       ok(/You approved it/.test((await lastAnswer(page)).text), `${page._label}: answer must reflect that the item was approved`);
       await page.click('#as-close');
+      const row2 = await page.$(`#item-${items[2]} [data-act="focus-item"]`);
+      if (row2) await row2.click();
       await page.click(`#item-${items[2]} [data-kind="override"]`);
       await page.check(`#item-${items[2]} input[type="radio"] >> nth=0`);
       await page.fill(`#item-${items[2]} textarea`, 'Assistant state note');

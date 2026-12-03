@@ -62,6 +62,7 @@ try {
   await page.waitForSelector('[data-screen="stop"]');
   const stop = await page.innerText('#screen');
   ok(!/What's bugging/.test(stop) && /What your file shows/.test(stop), 'imported stop shows what the file shows, not pains');
+  ok(!!(await page.$('#start-visit')), 'start visit is on the first screen');
   ok(!/Project manager|Dealer owner|Contractor ·/.test(stop), 'no invented contact role');
   await go(`#/order/${id}`);
   await page.waitForSelector('#submit-order');

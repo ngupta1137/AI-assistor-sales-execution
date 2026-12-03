@@ -228,6 +228,23 @@ Status: built and tested (`tests/pilot-unit.mjs`, `tests/import-e2e.mjs`).
 | P8 | Data on every phone without a server: the admin downloads a team file (customers, orders, settings); a rep picks it in More > This phone. Orders leave the phone by email or CSV, per order or for the day | Built (no server; see P9) |
 | P9 | Shared server with login, rep sync and ERP write-back | Not built. Needs a hosting account and access decisions from the founder, and discovery on how reps take orders today |
 
+### 9.0d Less on screen (built)
+
+Rule for every persona: one screen, one job. The next action is visible on a 390 x 844 phone without scrolling. The first screen holds at most three blocks, each with one line of why. Everything else is one tap away in a "Details", "More" or "Show all" fold; nothing is removed. Folds open by default on tablet and desktop where there is room.
+
+| Screen | First screen now | One tap away |
+|---|---|---|
+| Rep Today | Goal in one line, the one heads-up that changes the day, the stops | Pace maths and data source, the other heads-ups |
+| Rep stop | Who to see and when, what to do with the reason and value, Start the visit | Sales tiles, deal stage, history, all suggestions, Account 360 |
+| Rep visit brief | The item to decide next, with its controls; every other item as one line | Each item's controls (tap the row), visit tools and objective |
+| Rep My numbers | Sold, a per-day need, the two biggest money groups, the top two to watch | Pace maths, other groups, trends and history |
+| Manager approvals | Each exception as who, why, routing, Approve or Reject | Root cause, response time, Escalate, Acknowledge |
+| Manager My team | Sold, pace, what needs the manager today, reps needing help first | Launch take-up, visits today, what is stopping the team |
+| Executive | Is it being used, where the market stands | Capabilities and path, value calculator, adoption plan, risks |
+| Key accounts | What the field routed to you, top three accounts, the release decision | More accounts, targeted and held-back lists |
+
+Measured on building US and pharma IN: 48% fewer words on these screens (4,638 to 2,402), and the Start the visit and Approve actions sit on the first screen.
+
 ### 9.1 Rep experience
 
 | ID | Requirement | Priority |

@@ -258,6 +258,8 @@ async function repFlow(browser, ind, c) {
     ok((await page.$$('.rep-row')).length === 4, `${label}: manager needs 4 reps`);
     ok((await page.$$('#coaching .coach')).length >= 1, `${label}: coaching prompts missing`);
     ok(!!(await page.$('#coverage')), `${label}: coverage section missing`);
+    // Acknowledge lives under More on each exception: one tap to open, one to act.
+    await page.click('.exception .peek summary');
     await page.click('.exception [data-act="ack"]');
     ok((await page.innerText('#exceptions')).includes('Acknowledged'), `${label}: acknowledge failed`);
 
