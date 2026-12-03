@@ -7,6 +7,7 @@ import { generate } from '../data/generate.js';
 import { getDataProvider } from './data/data-provider.js';
 import { activeImport } from './data/import-cache.js';
 import { loadSettings } from './data/pilot-settings.js';
+import { overviewBand } from './screens/overview.js';
 import { getTenantManager } from './tenant/tenant-config.js';
 import { getAuthManager } from './auth/auth-manager.js';
 import { createText, esc } from './text.js';
@@ -321,6 +322,7 @@ function screenTitleFor(ctx, name) {
     config: ctx.t('Governance Rules'),
     system: ctx.t('System Telemetry'),
     money: ctx.t('Money map'),
+    overview: ctx.t('Product overview'),
   };
   return titles[name] || ctx.t('Workspace');
 }
@@ -509,7 +511,7 @@ function shell(ctx, name, result) {
   const imp0 = !!ctx.data.imported;
   const leadView = ['manager', 'admin', 'exec'].includes(ctx.persona);
   // Screens that still run only on the sample scenario (pipeline, deal stages, competitor share) leave the menu too.
-  const PILOT_NAV = ['today', 'route', 'numbers', 'more', 'accounts', 'team', 'approvals', 'reports', 'admin', 'money'];
+  const PILOT_NAV = ['today', 'route', 'numbers', 'more', 'accounts', 'team', 'approvals', 'reports', 'admin', 'money', 'overview'];
   const swap = (ids) => ids.flatMap((id) => (!imp0 ? [id] : id === 'ask' ? (leadView ? ['money'] : []) : PILOT_NAV.includes(id) ? [id] : []));
   const phoneItems = swap(NAV[ctx.persona]);
   const sideGroups = SIDE[ctx.persona].map(([title, ids]) => [title, swap(ids)]).filter(([, ids]) => ids.length);
@@ -537,7 +539,7 @@ function shell(ctx, name, result) {
         ${demoToolButtons(app, ctx)}
       </span>
       <button class="who" data-act="open-sync-modal" aria-haspopup="dialog" aria-label="Enterprise sync telemetry and user profile"><span class="who-text"><b>${esc(user.name)}</b><small><span class="sync-dot ${app.offline ? 'offline' : ''}" aria-hidden="true"></span> ${app.offline ? 'Offline' : esc(t(user.title))}</small></span><span class="avatar" aria-hidden="true">${esc(initials(user.name))}</span></button>
-    </header>${actingAsBar}${deniedHtml}${app.offline ? `<div class="offline-strip" id="offline-strip">${icon('sync', 16)} <span>${esc(offlineText)}</span><button class="pill-btn sm" data-act="toggle-offline" style="margin-left:auto;background:rgba(255,255,255,0.2);color:#fff;min-height:var(--tap);display:inline-flex;align-items:center">${esc(goOnlineText)}</button></div>` : ''}${prepared}${importBand}
+    </header>${actingAsBar}${deniedHtml}${app.offline ? `<div class="offline-strip" id="offline-strip">${icon('sync', 16)} <span>${esc(offlineText)}</span><button class="pill-btn sm" data-act="toggle-offline" style="margin-left:auto;background:rgba(255,255,255,0.2);color:#fff;min-height:var(--tap);display:inline-flex;align-items:center">${esc(goOnlineText)}</button></div>` : ''}${prepared}${importBand}${name === HOME[ctx.persona] ? overviewBand(ctx) : ''}
     <main class="screen" id="screen" data-region="screen">${out}</main>
     ${dock ? `<div class="dock" data-region="dock">${dock}</div>` : ''}
     <nav class="tabs" aria-label="Main">

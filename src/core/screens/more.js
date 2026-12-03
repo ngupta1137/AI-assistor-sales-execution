@@ -10,7 +10,7 @@ import { saveRecord } from '../data/import-cache.js';
 import { saveSettings, downloadText } from '../data/pilot-settings.js';
 
 /** On a customer's own data, More keeps only tools that work on that data. The rest run on the sample scenario. */
-const PILOT_TILES = ['accounts', 'route', 'load', 'guide', 'feedback', 'team', 'reports', 'approvals', 'admin', 'audit'];
+const PILOT_TILES = ['overview', 'accounts', 'route', 'load', 'guide', 'feedback', 'team', 'reports', 'approvals', 'admin', 'audit'];
 
 const LEADS = ['manager', 'admin', 'exec', 'kam'];
 const ADMINS = ['manager', 'admin'];
@@ -45,6 +45,7 @@ export function groups(ctx) {
       ['feedback', "Tell us what's broken", 'flag', '#/companion/feedback'],
     ]],
     ['Learn', 'Help and training', [
+      ['overview', 'Product overview', 'book', '#/overview'],
       ['guide', 'How it works', 'bulb', 'act:open-guide'],
       ['learning', 'Training', 'book', '#/companion/learning'],
       ['library', 'Library', 'book', '#/companion/library'],

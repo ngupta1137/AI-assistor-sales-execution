@@ -17,6 +17,7 @@ import { createFormat } from '../src/core/format.js';
 import { DATA_ACTIONS, actionDef } from '../src/core/data/data-actions.js';
 import { bucketOf, isHoldout, scoreSnapshot } from '../src/core/data/ledger.js';
 import { teamFileText, readTeamFile } from '../src/core/data/team-file.js';
+import { render as renderOverview } from '../src/core/screens/overview.js';
 
 const failures = [];
 let checks = 0;
@@ -98,6 +99,14 @@ const rec = { id: 'x1', industryId: 'building', countryId: 'US', stats: {}, cust
 const back = readTeamFile(teamFileText(rec, { goal: 5000, growthPct: 3, orderEmail: 'a@b.example', holdoutPct: 10 }));
 ok(back.ok && back.record.id === 'x1' && back.record.orders[0].date instanceof Date && back.settings.holdoutPct === 10, 'team file round trip keeps id, dates and settings');
 ok(!readTeamFile('{"kind":"other"}').ok && !readTeamFile('not json').ok, 'team file rejects other files');
+
+// 7. Product overview reads cleanly in every industry, country and role: no raw tokens, no gaps.
+for (const ind of INDUSTRIES) for (const ctry of COUNTRIES) for (const p of ['rep', 'manager', 'admin']) {
+  const ctx = buildContext(ind.id, ctry.id); ctx.persona = p;
+  const txt = renderOverview(ctx).replace(/<[^>]+>/g, ' ');
+  ok(!/\{[A-Za-z]+\}/.test(txt) && !/undefined|NaN/.test(txt) && !/\u2014/.test(txt), `${ind.id}x${ctry.id}x${p}: overview text has a raw token, a gap or a long dash`);
+  ok(/Why/.test(txt) && /How it works/.test(txt) && /A day in the life/.test(txt) && /Value/.test(txt), `${ind.id}x${ctry.id}x${p}: overview sections present`);
+}
 
 if (failures.length) {
   console.error(`Pilot unit checks: ${failures.length} failures (${checks} checks)`);
