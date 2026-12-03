@@ -106,6 +106,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); 
 body { font-size: var(--text-md); line-height: 24px; color: var(--ink); }
 h1, h2, h3, h4, h5, h6 { color: var(--ink) !important; }
 h1:hover, h2:hover, h3:hover, h4:hover, h5:hover, h6:hover { color: var(--ink) !important; }
+/* Headings on the dark cards stay light: the rule above would paint them ink on near-black. */
+.next-card h2, .dark-card h2, .next-card h2:hover, .dark-card h2:hover { color: #fff !important; }
 h1 { font-size: 18px; line-height: 22px; font-weight: 700; margin: 0 0 var(--s1); letter-spacing: -.015em; overflow-wrap: anywhere; }
 h2 { font-size: 15px; line-height: 20px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
 h3 { font-size: 13px; line-height: 18px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
@@ -1361,6 +1363,7 @@ h3.sub { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; colo
 .next-card .eyebrow, .dark-card .eyebrow { color: #7FD8C4; }
 .next-card h2, .dark-card h2 { color: #fff; font-size: 20px; line-height: 26px; }
 .next-card p, .dark-card p { margin: 0; color: #CFE3DD; font-size: 14px; line-height: 21px; }
+.next-card a:not(.btn), .dark-card a:not(.btn) { color: #9FE3D3; }
 .next-card .btn.secondary, .dark-card .btn.secondary { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.25); }
 .next-card .btn.primary { background: #fff; color: #12312C; border-color: #fff; }
 .next-card .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1377,7 +1380,7 @@ h3.sub { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; colo
 .pin.done circle { fill: var(--muted); }
 .route-map figcaption { margin-top: 4px; }
 .stat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.stat-tiles.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stat-tiles.four, .stat-tiles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 760px) { .stage[data-viewport="desktop"] .stat-tiles.four, .stage[data-viewport="tablet"] .stat-tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .stat-tiles > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .stat-tiles > div.visually-hidden { padding: 0; border: 0; }
