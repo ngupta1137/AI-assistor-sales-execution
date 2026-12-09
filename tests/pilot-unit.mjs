@@ -24,6 +24,7 @@ import { deals, repState } from '../src/core/rep/insights.js';
 import { getTenantManager } from '../src/core/tenant/tenant-config.js';
 import { UI_LANGUAGES, tr } from '../src/core/i18n.js';
 import { forecastAccount } from '../src/core/rep/forecast.js';
+import { notificationsFor, unreadCount, notificationActions } from '../src/core/notifications.js';
 
 const failures = [];
 let checks = 0;
@@ -147,6 +148,24 @@ for (const ind of INDUSTRIES) {
 const impData = generate(INDUSTRIES[0], US, { fmt: createFormat(US, today), today, imported: noName, pilot: {} });
 const impFc = forecastAccount({ fmt: createFormat(US, today), m: {}, data: impData }, impData.accounts[0]);
 ok(impFc.nextValue > 0 && /your file/i.test(impFc.methodNote) && !/guaranteed|proven|verified/i.test(impFc.methodNote), 'imported account forecast labels file source honestly');
+
+// 11. Priority notifications across all 7 personas, countries, and domains.
+resetSessions();
+for (const pRole of ['rep', 'salesman', 'manager', 'kam', 'partner', 'admin', 'exec']) {
+  const nCtx = buildContext('cpg', pRole === 'manager' ? 'DE' : 'US');
+  nCtx.persona = pRole;
+  const list = notificationsFor(nCtx);
+  ok(list.length >= 2 && unreadCount(nCtx) === list.filter((x) => !x.read && !x.resolved).length, `notifications generate cleanly for ${pRole}`);
+}
+const wcCtx = buildContext('building', 'DE');
+wcCtx.persona = 'manager';
+const wcList = notificationsFor(wcCtx);
+ok(wcList.some((n) => /Works Council/.test(n.title)), 'DE compliance notification adapts per country');
+const firstId = wcList[0].id;
+notificationActions['notif-resolve']({ ctx: wcCtx, data: { id: firstId } });
+ok(notificationsFor(wcCtx).find((n) => n.id === firstId)?.resolved === true, 'notif-resolve marks alert resolved');
+notificationActions['notif-read-all']({ ctx: wcCtx });
+ok(unreadCount(wcCtx) === 0, 'notif-read-all clears unread badge count cleanly');
 
 if (failures.length) {
   console.error(`Pilot unit checks: ${failures.length} failures (${checks} checks)`);

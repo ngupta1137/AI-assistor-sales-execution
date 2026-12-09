@@ -101,14 +101,14 @@ async function run() {
     if (!labClickable) failures.push(`${vp.name}: Lab button not clickable`);
     else passedAssertions++;
 
-    // 2b. Demo tools live in the app bar, so they can never cover screen content.
+    // 2b. Demo tools and notifications bell live in the app bar, clear of screen content.
     const inBar = await page.evaluate(() => {
       const bar = document.querySelector('.appbar');
       const scr = document.getElementById('screen').getBoundingClientRect();
-      return ['try-case-btn', 'lab-btn'].map((id) => {
+      return ['notif-btn', 'try-case-btn', 'lab-btn'].map((id) => {
         const el = document.getElementById(id);
         const r = el.getBoundingClientRect();
-        return { id, inBar: bar.contains(el), clear: r.bottom <= scr.top, tap: r.width >= 44 && r.height >= 44 };
+        return { id, inBar: !!el && bar.contains(el), clear: !!el && r.bottom <= scr.top, tap: !!el && r.width >= 44 && r.height >= 44 };
       });
     });
     for (const x of inBar) {

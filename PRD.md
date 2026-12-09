@@ -238,6 +238,7 @@ Status: built and tested (`tests/pilot-unit.mjs`, `tests/import-e2e.mjs`).
 | P13 | End-of-shift tally & collections reconciliation (`#/sales/shift`), joint-visit coaching scorecard (`#/coaching-scorecard`), sample/material lot & expiry disbursement log (`#/sample-log`), interactive session opportunity logger (`#/pipeline`), and multi-file branch order CSV roll-up (`#/money`) | Built |
 | P14 | Browser Pack Editor (`#/config` `#editor`) for live vocabulary overrides, custom offering additions, and Pack JSON export across all 21 industries (`TenantConfigManager`), plus expanded 8-language UI switcher (`en, es, fr, de, pt, id, ar, hi`) in Setup and Admin | Built |
 | P15 | Per-account next-order forecasting model (`src/core/rep/forecast.js`): recency-weighted order baseline, capped momentum adjustment, open gap upside, low/high band, 30-day run-rate, expected cycle, and transparent formula on `#/stop`, `#/account`, and `#/accounts` across all 21 industries | Built |
+| P16 | Priority notifications bell & actionable drawer (`src/core/notifications.js`): app-bar unread counter and live alerts scoped dynamically by persona (7), country (11, including holidays and DE/FR Works Council notices), and industry guardrails/forecasts (21), with Priority/All/Resolved filters, mark-all-read, and direct resolution navigation | Built |
 
 ### 9.1 Rep experience
 

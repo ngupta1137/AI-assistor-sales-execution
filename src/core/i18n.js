@@ -263,6 +263,24 @@ const DICT = {
   'Go online': {
     es: 'Conectar', fr: 'Se connecter', de: 'Online gehen', pt: 'Ficar online', id: 'Sambungkan', ar: 'الاتصال بالإنترنت', hi: 'ऑनलाइन जाएँ',
   },
+  'Notifications': {
+    es: 'Notificaciones', fr: 'Notifications', de: 'Benachrichtigungen', pt: 'Notificações', id: 'Notifikasi', ar: 'الإشعارات', hi: 'सूचनाएं',
+  },
+  'Priority alerts': {
+    es: 'Alertas prioritarias', fr: 'Alertes prioritaires', de: 'Prioritätsmeldungen', pt: 'Alertas prioritários', id: 'Peringatan prioritas', ar: 'تنبيهات الأولوية', hi: 'प्राथमिकता अलर्ट',
+  },
+  'Mark all read': {
+    es: 'Marcar todo como leído', fr: 'Tout marquer lu', de: 'Alle gelesen', pt: 'Marcar tudo como lido', id: 'Tandai semua dibaca', ar: 'تعيين الكل كمقروء', hi: 'सभी पठित चिह्नित करें',
+  },
+  'Resolve': {
+    es: 'Resolver', fr: 'Résoudre', de: 'Erledigen', pt: 'Resolver', id: 'Selesaikan', ar: 'حل', hi: 'निपटाएं',
+  },
+  'Resolved': {
+    es: 'Resueltas', fr: 'Résolues', de: 'Erledigt', pt: 'Resolvidos', id: 'Selesai', ar: 'تم الحل', hi: 'निपटाए गए',
+  },
+  'Open & work': {
+    es: 'Abrir y trabajar', fr: 'Ouvrir et traiter', de: 'Öffnen und bearbeiten', pt: 'Abrir e atuar', id: 'Buka dan kerjakan', ar: 'فتح والعمل عليها', hi: 'खोलें और काम करें',
+  },
 };
 
 /**

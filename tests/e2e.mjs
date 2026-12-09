@@ -484,6 +484,13 @@ async function layoutChecks(browser) {
           ok(r.side <= 0 && r.inner <= 0, `${page._label} ${h}: horizontal scroll (${r.side}, ${r.inner})`);
           ok(!r.small.length, `${page._label} ${h}: tap targets under 44 px: ${r.small.slice(0, 4).join(', ')}`);
         }
+        if (ind === 'pharma' && ctry === 'IN') {
+          await go(page, '#/today');
+          await page.click('#notif-btn');
+          await page.waitForSelector('[data-region="notifications"]');
+          await page.click('#notif-close');
+          await page.waitForSelector('[data-region="notifications"]', { state: 'detached' });
+        }
       } catch (e) { failures.push(`${page._label}: ${e.message.split('\n')[0]}`); } finally { await context.close(); }
     }
   }

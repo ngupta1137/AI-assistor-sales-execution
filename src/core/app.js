@@ -29,6 +29,7 @@ import { getChannel, getRtm } from './channels.js';
 import { renderCsvMapperModal, csvMapperActions } from './screens/csv-mapper.js';
 import { renderRoiModal, roiModelerActions } from './screens/roi-modeler.js';
 import { worksCouncilActions } from './works-council.js';
+import { renderNotificationsModal, notificationActions, unreadCount } from './notifications.js';
 
 export { PERSONAS, HOME };
 export { getChannel, getRtm } from './channels.js';
@@ -279,7 +280,7 @@ export function render() {
   document.body.classList.remove('text-size-sm', 'text-size-md', 'text-size-lg');
   document.body.classList.add(`text-size-${app.textSize || 'sm'}`);
   document.body.classList.toggle('simple-view', !!app.simpleView);
-  root.innerHTML = html + renderAssistant(app, ctx, { name: ctx ? (SCREENS[route.name] && route.name !== 'setup' ? route.name : HOME[ctx.persona]) : 'setup' }) + renderPresenter(app, ctx, { INDUSTRIES, COUNTRIES, PERSONAS, shareLink: shareLink() }) + renderSyncModal(app, ctx) + renderRightsModal(app, ctx) + renderGuideModal(app, ctx) + renderTryCase(app, ctx) + renderLabModal(app, ctx) + renderCsvMapperModal(app, ctx) + renderRoiModal(app, ctx);
+  root.innerHTML = html + renderAssistant(app, ctx, { name: ctx ? (SCREENS[route.name] && route.name !== 'setup' ? route.name : HOME[ctx.persona]) : 'setup' }) + renderPresenter(app, ctx, { INDUSTRIES, COUNTRIES, PERSONAS, shareLink: shareLink() }) + renderSyncModal(app, ctx) + renderRightsModal(app, ctx) + renderGuideModal(app, ctx) + renderTryCase(app, ctx) + renderLabModal(app, ctx) + renderCsvMapperModal(app, ctx) + renderRoiModal(app, ctx) + renderNotificationsModal(app, ctx);
   const side = document.getElementById('side');
   if (side) side.innerHTML = renderNotes(app, ctx);
   document.body.classList.toggle('notes-open', app.notesOpen && !!ctx);
@@ -523,6 +524,7 @@ function shell(ctx, name, result) {
   const importBand = imp ? `<div class="import-band" id="import-band">${icon('box', 14)} <span>${esc(t('Your data: {n} {accounts}, {lines} {order} lines, latest {date}', { n: imp.customers, lines: imp.orderLines, date: ctx.fmt.dateShort(imp.asOf) }))}${imp.daysOld > 14 ? ` · <b>${esc(t('{d} days old', { d: imp.daysOld }))}</b>` : ''}</span><a href="#/admin" data-act="open-import">${esc(t('Manage'))}</a></div>` : '';
   const offlineText = tr('Offline mode (simulated). Changes wait in this browser until you go online.', ctx.lang || 'en');
   const goOnlineText = tr('Go online', ctx.lang || 'en');
+  const unreadNotifs = unreadCount(ctx);
   return `
   <div class="app" data-region="app" data-screen="${name}">
     <header class="appbar">
@@ -535,6 +537,7 @@ function shell(ctx, name, result) {
       </div>
       <div class="appbar-vp-slot" id="appbar-vp-slot"></div>
       <span class="bar-tools">
+        <button class="icon-btn bar-tool notif-btn" id="notif-btn" data-act="toggle-notifs" aria-haspopup="dialog" aria-expanded="${!!app.ui?.notifOpen}" aria-label="${esc(tr('Notifications', ctx.lang || 'en'))}" title="${esc(tr('Notifications', ctx.lang || 'en'))}">${icon('bell', 18)}${unreadNotifs > 0 ? `<span class="notif-badge tnum" id="notif-badge">${unreadNotifs > 9 ? '9+' : unreadNotifs}</span>` : ''}</button>
         <button class="icon-btn bar-tool" id="theme-toggle" data-act="toggle-theme" aria-label="${isDarkTheme() ? 'Switch to light mode' : 'Switch to dark mode'}" title="${isDarkTheme() ? 'Light mode' : 'Dark mode'}">${icon(isDarkTheme() ? 'sun' : 'moon', 18)}</button>
         ${demoToolButtons(app, ctx)}
       </span>
@@ -596,7 +599,7 @@ function handle(e, type) {
   const el = e.target.closest(`[data-${type}]`);
   if (!el) return;
   const name = el.dataset[type];
-  const fn = ACTIONS[name] || presenterActions[name] || syncActions[name] || csvMapperActions[name] || roiModelerActions[name] || worksCouncilActions[name] || rbacActions[name] || governanceActions[name] || labActions[name] || (name === 'set-vp' ? (({ app, data, api }) => { app.vp = data.vp; api.syncUrl(); api.render(); }) : null);
+  const fn = ACTIONS[name] || presenterActions[name] || syncActions[name] || csvMapperActions[name] || roiModelerActions[name] || worksCouncilActions[name] || rbacActions[name] || governanceActions[name] || labActions[name] || notificationActions[name] || (name === 'set-vp' ? (({ app, data, api }) => { app.vp = data.vp; api.syncUrl(); api.render(); }) : null);
   if (!fn) return;
   if (type === 'act' && el.tagName === 'A') e.preventDefault();
   const ctx = app.config ? buildContext(app.config.industryId, app.config.countryId) : null;
@@ -617,7 +620,7 @@ export function start() {
   app.assistantEnabled = qs.get('assistant') !== 'off';
   if (LIVE_ENABLED && /^https:\/\//.test(qs.get('live') || '')) app.liveEndpoint = qs.get('live');
   if (app.config && !location.hash) writeUrl(`#/${HOME[app.config.persona]}`);
-  window.addEventListener('hashchange', () => { app.ui = { ...app.ui, panel: null }; render(); document.getElementById('screen')?.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { app.ui = { ...app.ui, panel: null, notifOpen: false }; render(); document.getElementById('screen')?.scrollTo(0, 0); });
   app.theme = THEMES.includes(qs.get('theme')) ? qs.get('theme') : loadTheme();
   if (typeof window !== 'undefined' && window.matchMedia) {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
@@ -640,6 +643,9 @@ export function start() {
       render();
     } else if (e.key === 'Escape' && app.presenterOpen) {
       app.presenterOpen = false;
+      render();
+    } else if (e.key === 'Escape' && app.ui.notifOpen) {
+      app.ui.notifOpen = false;
       render();
     } else if (e.key === 'Escape' && app.ui.panel) {
       const id = app.ui.panel.id;
