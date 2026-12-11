@@ -27,7 +27,7 @@ if (existsSync(countsFile)) {
   const counts = JSON.parse(readFileSync(countsFile, 'utf8'));
   assert(counts.industries === 21, 'test-counts.json records 21 industries');
   assert(counts.countries === 11, 'test-counts.json records 11 countries');
-  assert(counts.personas === 7, 'test-counts.json records 7 personas');
+  assert(counts.personas === 8, 'test-counts.json records 8 personas');
   assert(counts.totalAssertions >= 1000000, 'test-counts.json records >= 1M assertions');
   assert(counts.gateStatus === 'Go', 'test-counts.json reports Go gate status');
 }

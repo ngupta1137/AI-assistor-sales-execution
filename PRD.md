@@ -251,6 +251,33 @@ Measured on building US and pharma IN: 48% fewer words on these screens (4,638 t
 
 Sections: Why (four problems) · What it does (the five daily decisions, each with "See it") · How it works (data in, rules prepare, a person decides, leads coach, results checked) · Who uses it (one card per role in this pack, each opens that role's view) · A day in the life (morning to evening, using this territory's own figures, labelled sample data or "from your file") · Value (by role, and how it is proven: no result claimed before a pilot) · Guardrails · Built today and next · Try it. Every noun comes from the pack's vocabulary; tested in every industry, country and role for raw tokens.
 
+### 9.0f Head office ground truth (built, sample data)
+
+**Problem.** Recommendations flow down to the rep; nothing flows back up. Head office places push orders (NAS orders in consumer goods, HQ allocations in electronics) without knowing that a back room is already full or that the last three weeks of rep orders were cut in the warehouse. The result is waste, returns and a top-off that answers a supply problem with more supply.
+
+**Scope.** On only in packs that sell through chains (`industry.hq`: consumer goods, electronics). A new role, HQ planner, with three top-level tabs. Executives and admins see the same tabs under "Head office". The rep flow is unchanged apart from one folded card in the visit.
+
+| Piece | Route | What it does |
+|---|---|---|
+| HQ view | `#/hq` | Chain and territory filters. Seven measures: visits done vs planned, coverage, units ordered by reps (4 weeks), units received, fulfillment rate, out-on-front rate, push units this month. A "what this means" card links the three findings to the views that explain them. Weekly ordered vs received chart. Field voice feed by category. |
+| Push reconciliation | `#/nas` | Every push this month, with reason (new product allocation, national promotion, HQ top-off). For each one: front and back level before the push, stock on hand and weekly sales, the last rep order, 8 weeks of fill, the latest back-room report and a recommendation (push as planned, reduce by X, or hold). Conflicts (a push into a back room a rep reported full) are flagged with the estimated return or markdown risk. A what-if slider updates projected stock and weeks of supply live. |
+| Ordered vs fulfilled | `#/fill` | By chain and by store: ordered, shipped, received, gap and main reason (allocation cut, fill-rate miss, warehouse short), plus late backorders. Marks top-offs that followed a supply shortfall, and separately top-offs that followed rep orders below sales. |
+| Stock check (rep) | in `#/visit/:id` | Folded card. One tap per brand for the front and back level (Out, Low, Adequate, Full), one tap per blocker (refused, back full, allocation cut, price or promo issue, competitor display). Brands with a push still to ship are marked. Taps land in the HQ feed and change the recommendation on the next render. |
+
+**Recommendation rules (no model).** room = free front + free back; ceiling = weekly sales x weeks-of-supply ceiling (5 consumer goods, 6 electronics) less stock on hand; absorb = min(room, ceiling). A back room reported full holds the push whatever the numbers say. Push if qty <= absorb; reduce to absorb if absorb is at least a quarter of the push; otherwise hold. Risk = units the store cannot absorb x unit price x a return share (40% consumer goods, 25% electronics). The share is a labelled sample assumption.
+
+**Top-off cause.** Supply shortfall: two or more weeks under 80% fill while rep orders were at or above 90% of sales. Ordering: rep orders under 80% of sales. Both are shown; the view is not built to clear the field.
+
+**One story.** One seeded generator (`src/core/hq/model.js`) creates the store state, the 8 weeks of orders and fills, the pushes and the field signals from shared causes (one chain takes the allocation cuts, one territory the warehouse shortages). The rep's own chain accounts are stores in that state, so a tap in the visit changes what head office sees.
+
+**Guardrails.** Aggregate by store, chain and territory. No person filter, no counts or scores per rep, no leaderboard. A signal names its reporter as the source; under works council rules (Germany, France, or the mode switched on) it reads as the territory team. Fictional chain names only; real chains are on the deny list.
+
+**Not built.** No ERP, order-system or warehouse feed: shipped and received are sample data until a pilot connects them. The recommendation does not change any order; a planner decides. Captures live in the browser, not a server.
+
+**Pilot success measures (to be set with the buyer, not claimed).** Share of pushes reviewed before ship; conflicts held; return and markdown units on pushed lines vs a holdout chain; stock-check completion per visit (target set after week 2, kept optional).
+
+**Tests.** `tests/hq-unit.mjs` (2 packs x 11 countries): determinism, the story is present, every recommendation follows its rule over a range of what-if quantities, the rep round trip flips a push and undoes, names masked under works council rules, no raw tokens. The browser tests open each HQ screen and a conflict's what-if.
+
 ### 9.1 Rep experience
 
 | ID | Requirement | Priority |

@@ -1,5 +1,5 @@
 // End-to-end checks in a headless browser against the built single file (docs/index.html).
-// Covers all 21 industries x 11 countries x up to 7 personas and every P0 screen.
+// Covers all 21 industries x 11 countries x up to 8 personas and every P0 screen.
 // Fails on any console error, leftover {token}, undefined/NaN, or a forbidden industry noun.
 // Run: npm test (builds first) or npm run test:e2e. Workers: E2E_WORKERS=4. Filter: E2E_ONLY=pharma:IN
 
@@ -337,9 +337,9 @@ async function repFlow(browser, ind, c) {
 }
 
 /** Direct links for every non-rep persona the pack offers; partner only where a partner takes the order. */
-const HOMES = { salesman: 'sales', manager: 'team', kam: 'kam', partner: 'partner', admin: 'admin', exec: 'exec' };
+const HOMES = { salesman: 'sales', manager: 'team', kam: 'kam', partner: 'partner', admin: 'admin', exec: 'exec', hq: 'hq' };
 async function personaLinks(browser, ind, c) {
-  const list = ['salesman', 'manager', 'kam', ...(ind.execution.partner ? ['partner'] : []), 'admin', 'exec'];
+  const list = ['salesman', 'manager', 'kam', ...(ind.execution.partner ? ['partner'] : []), 'admin', 'exec', ...(ind.hq ? ['hq'] : [])];
   {
     const { page, context } = await newPage(browser, `${ind.id}x${c.id}xpartner-guard`);
     try {
@@ -368,6 +368,16 @@ async function personaLinks(browser, ind, c) {
         for (let i = 0; i < 5; i++) await page.click('#life-next');
         ok(!!(await page.$('#life-done')), `${label}: new account reaches the full loop`);
       }
+      if (persona === 'hq') {
+        ok((await page.$$('.hq-kpi')).length === 7, `${label}: seven head office measures`);
+        ok((await page.$$('.voice')).length >= 3, `${label}: field voice has signals`);
+        await go(page, '#/nas');
+        await page.click('.nas-item.conflict .nas-row');
+        ok(!!(await page.$('.whatif input[type=range]')), `${label}: what-if slider`);
+        await go(page, '#/fill');
+        ok((await page.$$('#fill-list tbody tr')).length >= 10, `${label}: ordered vs fulfilled rows`);
+        await checkText(page, ind, `${label} fill`);
+      }
       if (persona === 'exec') ok((await page.$eval('#value-result', (e) => e.dataset.value)) === '0', `${label}: value calculator starts at zero, no supplied result`);
       if (persona === 'manager') { ok((await page.$$('.rep-row')).length >= 1, `${label}: team view needs reps`); await go(page, '#/manager'); }
       if (persona === 'manager') ok((await page.$$('.exception')).length >= 3, `${label}: exception queue needs sample items`);
@@ -386,7 +396,7 @@ async function setupAll(browser, combos) {
     ok(/fictional/i.test(setupText), 'setup: fictional data label');
     ok((await page.$$('[data-act="setup-industry"]')).length === 21, 'setup: 21 industries');
     ok((await page.$$('[data-act="setup-country"]')).length === 11, 'setup: 11 countries');
-    ok((await page.$$('[data-act="setup-persona"]')).length === 7, 'setup: 7 personas before a pack is picked');
+    ok((await page.$$('[data-act="setup-persona"]')).length === 8, 'setup: 8 personas before a pack is picked');
     ok(await page.isDisabled('#start-demo'), 'setup: Start demo must wait for a choice');
     for (const [ind, c] of combos) {
       page._label = `setup ${ind.id}x${c.id}`;
@@ -471,7 +481,7 @@ async function layoutChecks(browser) {
         const id = await page.$eval('.acc-row', (a) => a.dataset.account);
         await go(page, `#/brief/${id}`);
         const act = await page.$eval('[data-kind="action"]', (e) => e.dataset.item);
-        for (const h of ['#/today', `#/brief/${id}`, `#/action/${act}`, `#/order/${id}`, `#/complete/${id}`, `#/account/${id}`, '#/route', '#/ask', '#/agents', '#/config', '#/problems', '#/manager', '#/system', '#/system/flows/standard', '#/system/day/consultative', '#/system/day/orderLed', '#/system/activation', '#/system/scorecard', '#/system/more', '#/sales', '#/sales/new', '#/health', '#/kam', '#/partner', '#/exec', '#/setup', `#/stop/${id}`, `#/visit/${id}`, `#/wrap/${id}`, `#/spot/${id}`, '#/load', '#/numbers', '#/more', '#/admin', '#/accounts', '#/pipeline', '#/products', '#/competitors', '#/cover', '#/team', '#/reports', '#/why', '#/overview']) {
+        for (const h of ['#/today', `#/brief/${id}`, `#/action/${act}`, `#/order/${id}`, `#/complete/${id}`, `#/account/${id}`, '#/route', '#/ask', '#/agents', '#/config', '#/problems', '#/manager', '#/system', '#/system/flows/standard', '#/system/day/consultative', '#/system/day/orderLed', '#/system/activation', '#/system/scorecard', '#/system/more', '#/sales', '#/sales/new', '#/health', '#/kam', '#/partner', '#/exec', '#/setup', `#/stop/${id}`, `#/visit/${id}`, `#/wrap/${id}`, `#/spot/${id}`, '#/load', '#/numbers', '#/more', '#/admin', '#/accounts', '#/pipeline', '#/products', '#/competitors', '#/cover', '#/team', '#/reports', '#/why', '#/overview', '#/hq', '#/nas', '#/fill']) {
           await go(page, h);
           const r = await page.evaluate(() => {
             const doc = document.documentElement;
@@ -558,7 +568,7 @@ await pool(tasks.map((fn) => async () => { await fn(); done++; if (done % 20 ===
 await browser.close();
 
 const secs = ((Date.now() - t0) / 1000).toFixed(0);
-const report = { ...stats, failures: failures.length, seconds: Number(secs), industries: INDUSTRIES.length, countries: COUNTRIES.length, personas: 7 };
+const report = { ...stats, failures: failures.length, seconds: Number(secs), industries: INDUSTRIES.length, countries: COUNTRIES.length, personas: 8 };
 mkdirSync(path.join(root, 'test-results'), { recursive: true });
 writeFileSync(path.join(root, 'test-results', 'e2e-report.json'), JSON.stringify({ ...report, failureList: failures }, null, 2));
 if (failures.length) {
@@ -566,4 +576,4 @@ if (failures.length) {
   [...new Set(failures)].slice(0, 60).forEach((f) => console.error(`  x ${f}`));
   process.exit(1);
 }
-console.log(`E2E passed: ${stats.combos} industry x country combinations, up to 7 personas each, ${stats.flows} full rep flows, ${stats.setupStarts} setup starts, ${stats.screens} screens checked, ${stats.assertions} assertions, ${secs}s`);
+console.log(`E2E passed: ${stats.combos} industry x country combinations, up to 8 personas each, ${stats.flows} full rep flows, ${stats.setupStarts} setup starts, ${stats.screens} screens checked, ${stats.assertions} assertions, ${secs}s`);

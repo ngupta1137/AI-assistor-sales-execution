@@ -5,9 +5,9 @@
 
 import { createRng } from './rng.js';
 
-export const PERSONAS = ['rep', 'salesman', 'manager', 'kam', 'partner', 'admin', 'exec'];
+export const PERSONAS = ['rep', 'salesman', 'manager', 'kam', 'partner', 'admin', 'exec', 'hq'];
 
-export const HOME = { rep: 'today', salesman: 'sales', manager: 'team', kam: 'kam', partner: 'partner', admin: 'admin', exec: 'exec' };
+export const HOME = { rep: 'today', salesman: 'sales', manager: 'team', kam: 'kam', partner: 'partner', admin: 'admin', exec: 'exec', hq: 'hq' };
 
 /** Every place the menu can point to: route, label, icon. Labels use vocabulary tokens. */
 export const NAV_ITEMS = {
@@ -19,7 +19,11 @@ export const NAV_ITEMS = {
   why: ['#/why', 'Why it changed', 'sync'], sales: ['#/sales', 'Today', 'home'], kam: ['#/kam', 'Key {accounts}', 'venue'],
   partner: ['#/partner', 'Partner', 'sync'], exec: ['#/exec', 'Overview', 'sun'],
   money: ['#/money', 'Money map', 'chart'], overview: ['#/overview', 'Product overview', 'book'],
+  hq: ['#/hq', 'HQ view', 'chart'], nas: ['#/nas', '{Pushes}', 'box'], fill: ['#/fill', 'Ordered vs fulfilled', 'sync'],
 };
+
+/** Head office items: only in packs that sell through chains (industry.hq). */
+export const HQ_ITEMS = ['hq', 'nas', 'fill'];
 
 /** Phone menu: five items named after the person's day, not the system. */
 export const NAV = {
@@ -30,6 +34,7 @@ export const NAV = {
   partner: ['partner', 'ask', 'more'],
   admin: ['admin', 'team', 'reports', 'ask', 'more'],
   exec: ['exec', 'team', 'reports', 'ask', 'more'],
+  hq: ['hq', 'nas', 'fill', 'ask', 'more'],
 };
 
 /** Wide screens: the same day, grouped, with more room. Nothing is removed; the rest lives in More. */
@@ -40,8 +45,9 @@ export const SIDE = {
   manager: [[null, ['team', 'approvals']], ['Leads', ['reports', 'health']], SELL, ['More', ['overview', 'ask', 'admin', 'why', 'more']]],
   kam: [[null, ['kam']], SELL, ['Track', ['numbers']], ['More', ['overview', 'ask', 'admin', 'why', 'more']]],
   partner: [[null, ['partner']], ['More', ['overview', 'ask', 'why', 'more']]],
-  admin: [[null, ['admin']], ['Leads', ['team', 'reports', 'approvals']], ['Sell', ['accounts', 'pipeline']], ['More', ['overview', 'ask', 'why', 'more']]],
-  exec: [[null, ['exec']], ['Leads', ['team', 'reports']], ['Track', ['numbers']], ['More', ['overview', 'ask', 'admin', 'why', 'more']]],
+  admin: [[null, ['admin']], ['Leads', ['team', 'reports', 'approvals']], ['Head office', HQ_ITEMS], ['Sell', ['accounts', 'pipeline']], ['More', ['overview', 'ask', 'why', 'more']]],
+  exec: [[null, ['exec']], ['Leads', ['team', 'reports']], ['Head office', HQ_ITEMS], ['Track', ['numbers']], ['More', ['overview', 'ask', 'admin', 'why', 'more']]],
+  hq: [[null, ['hq']], ['Supply', ['nas', 'fill']], ['More', ['overview', 'ask', 'why', 'more']]],
 };
 
 /** Which menu item a screen belongs to, so the menu always shows where you are. */
@@ -65,13 +71,14 @@ export const PERSONA_INFO = {
   partner: { label: 'Partner', text: '{Orders} received, data shared, integration model.' },
   admin: { label: 'Sales ops admin', text: 'Configuration, activation and agent controls.' },
   exec: { label: 'Executive', text: 'Capabilities, adoption and the value case.' },
+  hq: { label: 'HQ planner', text: 'What the field sees, rolled up, before head office pushes stock.' },
 };
 
 /** Governance role for rights checks. */
-export const roleKey = (persona) => ({ admin: 'ops', salesman: 'rep' }[persona] || persona);
+export const roleKey = (persona) => ({ admin: 'ops', salesman: 'rep', hq: 'exec' }[persona] || persona);
 
 /** Personas available in this pack. */
-export const personasFor = (industry) => PERSONAS.filter((p) => p !== 'partner' || !!industry?.execution?.partner);
+export const personasFor = (industry) => PERSONAS.filter((p) => (p !== 'partner' || !!industry?.execution?.partner) && (p !== 'hq' || !!industry?.hq));
 
 export const validPersona = (industry, persona) => personasFor(industry).includes(persona);
 
@@ -82,7 +89,7 @@ export function titleFor(industry, persona) {
   const r = industry.execution?.roles || {};
   return {
     rep: industry.personas.rep, manager: industry.personas.manager, admin: industry.personas.admin,
-    kam: cap(industry.vocab.kam), salesman: r.salesman, partner: r.partner, exec: r.exec,
+    kam: cap(industry.vocab.kam), salesman: r.salesman, partner: r.partner, exec: r.exec, hq: industry.hq?.title,
   }[persona] || PERSONA_INFO[persona]?.label || persona;
 }
 
@@ -109,6 +116,8 @@ export function extraPeople(industry, country, data) {
     const lead = person();
     out.partner = { ...lead, title: ex.roles?.partner, city: data.city.name, company: `${lead.last} ${cap(ex.partner)}s` };
   }
+  // Added last so every name generated before it stays the same.
+  if (industry.hq) out.hq = { ...person(), title: industry.hq.title, city: data.city.name };
   data._extraPeople = out;
   return out;
 }
@@ -119,6 +128,6 @@ export function personFor(ctx, persona) {
   if (persona === 'manager') return data.manager;
   if (persona === 'admin') return data.admin;
   if (persona === 'kam') return data.kam;
-  if (['salesman', 'partner', 'exec'].includes(persona)) return extraPeople(industry, country, data)[persona] || data.rep;
+  if (['salesman', 'partner', 'exec', 'hq'].includes(persona)) return extraPeople(industry, country, data)[persona] || data.rep;
   return data.rep;
 }

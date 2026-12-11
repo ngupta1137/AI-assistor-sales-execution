@@ -23,7 +23,7 @@ import { renderSyncModal, syncActions } from './telemetry.js';
 export { rolePanel } from './role-panel.js';
 import { renderAssistant, syncContext, afterRender, onKeydown, newAssistantState } from './assistant/ui.js';
 import { LIVE_ENABLED } from './assistant/provider.js';
-import { PERSONAS, HOME, NAV, NAV_ITEMS, SIDE, navOwner, roleKey as roleKeyOf, titleFor, personFor, validPersona } from './personas.js';
+import { PERSONAS, HOME, NAV, NAV_ITEMS, SIDE, HQ_ITEMS, navOwner, roleKey as roleKeyOf, titleFor, personFor, validPersona } from './personas.js';
 import { deals } from './rep/insights.js';
 import { UI_LANGUAGES, getActiveLang, isRtl, tr } from './i18n.js';
 import { getChannel, getRtm } from './channels.js';
@@ -323,6 +323,9 @@ function screenTitleFor(ctx, name) {
     system: ctx.t('System Telemetry'),
     money: ctx.t('Money map'),
     overview: ctx.t('Product overview'),
+    hq: ctx.t('HQ view'),
+    nas: ctx.t('{Pushes}', ctx.industry.hq?.words || {}),
+    fill: ctx.t('Ordered vs fulfilled'),
   };
   return titles[name] || ctx.t('Workspace');
 }
@@ -504,15 +507,15 @@ function shell(ctx, name, result) {
     const [href, label, ic] = NAV_ITEMS[id];
     const on = owner === id;
     const count = cls === 'side' ? navCount(ctx, id) : '';
-    return `<a class="tab${on ? ' on' : ''}" href="${href}" data-nav="${id}"${on ? ' aria-current="page"' : ''}><span class="tab-ic">${icon(ic, 22)}</span><span>${esc(tr(t(label), ctx.lang || 'en'))}</span>${count ? `<span class="side-count">${esc(count)}</span>` : ''}</a>`;
+    return `<a class="tab${on ? ' on' : ''}" href="${href}" data-nav="${id}"${on ? ' aria-current="page"' : ''}><span class="tab-ic">${icon(ic, 22)}</span><span>${esc(tr(t(label, ctx.industry.hq?.words || {}), ctx.lang || 'en'))}</span>${count ? `<span class="side-count">${esc(count)}</span>` : ''}</a>`;
   };
   // On a customer's own data, screens that still run on the sample scenario (Ask) leave the navigation.
   // Leads and admins get the Money map in its place.
   const imp0 = !!ctx.data.imported;
   const leadView = ['manager', 'admin', 'exec'].includes(ctx.persona);
   // Screens that still run only on the sample scenario (pipeline, deal stages, competitor share) leave the menu too.
-  const PILOT_NAV = ['today', 'route', 'numbers', 'more', 'accounts', 'team', 'approvals', 'reports', 'admin', 'money', 'overview'];
-  const swap = (ids) => ids.flatMap((id) => (!imp0 ? [id] : id === 'ask' ? (leadView ? ['money'] : []) : PILOT_NAV.includes(id) ? [id] : []));
+  const PILOT_NAV = ['today', 'route', 'numbers', 'more', 'accounts', 'team', 'approvals', 'reports', 'admin', 'money', 'overview', ...HQ_ITEMS];
+  const swap = (ids) => ids.filter((id) => ctx.industry.hq || !HQ_ITEMS.includes(id)).flatMap((id) => (!imp0 ? [id] : id === 'ask' ? (leadView ? ['money'] : []) : PILOT_NAV.includes(id) ? [id] : []));
   const phoneItems = swap(NAV[ctx.persona]);
   const sideGroups = SIDE[ctx.persona].map(([title, ids]) => [title, swap(ids)]).filter(([, ids]) => ids.length);
   const sideItems = sideGroups.flatMap((g) => g[1]);
