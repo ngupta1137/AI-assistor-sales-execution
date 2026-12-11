@@ -41,7 +41,7 @@
   "Pepsi",
   "PepsiCo",
   "Nestle",
-  "Nestl\u00e9",
+  "Nestlé",
   "Unilever",
   "Procter",
   "Colgate",
@@ -75,7 +75,7 @@
   "Mastercard",
   "Paytm",
   "PhonePe",
-  "Ita\u00fa",
+  "Itaú",
   "Bradesco",
   "Santander",
   "HSBC",
@@ -171,5 +171,13 @@
   "HubSpot",
   "NetSuite",
   "Workday",
-  "BAPI"
+  "BAPI",
+  "Sobeys",
+  "Loblaws",
+  "Loblaw",
+  "Best Buy",
+  "Target Corporation",
+  "Ahold",
+  "Albertsons",
+  "Safeway"
 ]

@@ -5,6 +5,7 @@ import assistant from './electronics.assistant.js';
 import companion from './electronics.companion.js';
 import governance from './electronics.governance.js';
 import execution from './electronics.execution.js';
+import hq from './electronics.hq.js';
 
 /** @type {import('../schema.js').IndustryPack} */
 export default {
@@ -12,6 +13,7 @@ export default {
   ...companion,
   ...governance,
   ...execution,
+  hq,
   id: 'electronics',
   name: 'Consumer electronics',
   tagline: 'Electronics stores and multi-brand outlets',

@@ -4,6 +4,7 @@
 // full review, where the rep can adjust or override with a reason routed to the manager.
 
 import { esc, icon, pill } from '../ui.js';
+import { stockCheck, actions as stockActions } from '../rep/stock-check.js';
 import { topTasks, taskLabel, talkFor, visitMoney, repOf, repState, contactWindow, firstName } from '../rep/insights.js';
 
 export function render(ctx, [accountId]) {
@@ -59,6 +60,7 @@ export function render(ctx, [accountId]) {
   <ol class="task-list">${tasks.filter((x) => x !== now && !status(x)).map(row).join('')}</ol>
   ${ctx.ui?.noteOpen ? `<section class="card" id="voice-note"><label class="small" for="visit-note"><b>${esc(t('Note'))}</b> ${esc(t('Type it, or use the microphone on your keyboard.'))}</label>
     <textarea id="visit-note" data-change="visit-note" data-id="${a.id}" rows="3">${esc(note)}</textarea></section>` : ''}
+  ${stockCheck(ctx, a)}
   <p class="foot-note">${esc(t('Values are estimates worked out by rules. Only booked {orders} count toward your goal.'))}</p>
   <div class="visit-bar">
     ${R.space ? `<a class="bar-btn" href="#/spot/${a.id}" id="space-check">${icon('camera', 20)}<span>${esc(t('{space} check', { space: R.spaceWord.replace(/^./, (ch) => ch.toUpperCase()) }))}</span></a>` : `<button class="bar-btn" data-act="visit-photo" data-id="${a.id}">${icon('camera', 20)}<span>${esc(t('Photo'))}</span></button>`}
@@ -70,6 +72,7 @@ export function render(ctx, [accountId]) {
 const ensureApproved = (ctx, id) => { if (!ctx.m.decision(id)) ctx.m.decide(id, { status: 'approved' }, { persona: ctx.persona, screen: 'visit' }); };
 
 export const actions = {
+  ...stockActions,
   'task-yes': ({ ctx, data }) => {
     const it = ctx.m.findAction(data.id);
     ensureApproved(ctx, data.id);

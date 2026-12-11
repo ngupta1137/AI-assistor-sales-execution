@@ -43,6 +43,7 @@ const WHO = {
   partner: ['Which {orders} came in, and what do I share?', '{Orders} received and the data shared, in one place.'],
   admin: ['Is the data right and are the rules safe?', 'Load your data, switch each AI helper on or off, and see the money map.'],
   exec: ['Is it used, and is it working?', 'Use, readiness and a value case built from your own inputs.'],
+  hq: ['Can this {account} take what we are about to push?', 'Field ground truth rolled up by chain and territory, checked against every head office push before it ships.'],
 };
 
 const VALUE = [

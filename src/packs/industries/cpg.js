@@ -5,6 +5,7 @@ import assistant from './cpg.assistant.js';
 import companion from './cpg.companion.js';
 import governance from './cpg.governance.js';
 import execution from './cpg.execution.js';
+import hq from './cpg.hq.js';
 
 /** @type {import('../schema.js').IndustryPack} */
 export default {
@@ -12,6 +13,7 @@ export default {
   ...companion,
   ...governance,
   ...execution,
+  hq,
   id: 'cpg',
   name: 'Consumer goods',
   tagline: 'Supermarkets, convenience stores and independent shops',
